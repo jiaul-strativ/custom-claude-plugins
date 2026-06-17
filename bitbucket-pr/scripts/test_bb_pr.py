@@ -1,6 +1,10 @@
+import io
+import json
 import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
+from unittest import mock
 
 import bb_pr
 
@@ -55,6 +59,35 @@ class TestLoadConfig(unittest.TestCase):
     def test_missing_creds_raises(self):
         with self.assertRaises(bb_pr.ConfigError):
             bb_pr.load_config("teammoresailing", {}, Path("/nonexistent/config.toml"))
+
+
+class TestFetchToken(unittest.TestCase):
+    def test_sends_basic_auth_and_grant_type(self):
+        captured = {}
+
+        def fake_urlopen(req):
+            captured["url"] = req.full_url
+            captured["auth"] = req.get_header("Authorization")
+            captured["body"] = req.data
+            resp = io.BytesIO(json.dumps({"access_token": "TOK"}).encode())
+            resp.__enter__ = lambda s: s
+            resp.__exit__ = lambda s, *a: False
+            return resp
+
+        token = bb_pr.fetch_token("K", "S", urlopen=fake_urlopen)
+        self.assertEqual(token, "TOK")
+        self.assertEqual(captured["url"], bb_pr.TOKEN_URL)
+        self.assertTrue(captured["auth"].startswith("Basic "))
+        self.assertIn(b"grant_type=client_credentials", captured["body"])
+
+    def test_http_error_maps_to_auth_error(self):
+        def fake_urlopen(req):
+            raise urllib.error.HTTPError(
+                bb_pr.TOKEN_URL, 401, "Unauthorized", {}, io.BytesIO(b"bad creds")
+            )
+
+        with self.assertRaises(bb_pr.AuthError):
+            bb_pr.fetch_token("K", "S", urlopen=fake_urlopen)
 
 
 if __name__ == "__main__":

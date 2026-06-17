@@ -1,6 +1,11 @@
 """Standalone Bitbucket Cloud PR engine — Python3 stdlib only."""
+import base64
+import json
 import re
 import tomllib
+import urllib.error
+import urllib.parse
+import urllib.request
 from dataclasses import dataclass
 
 TOKEN_URL = "https://bitbucket.org/site/oauth2/access_token"
@@ -26,6 +31,10 @@ def derive_repo(remote_url):
 
 
 class ConfigError(Exception):
+    pass
+
+
+class AuthError(Exception):
     pass
 
 
@@ -57,3 +66,28 @@ def load_config(workspace, env, config_path):
         f"Add a [workspaces.{workspace}] block to {config_path} "
         "or set BB_OAUTH_KEY / BB_OAUTH_SECRET."
     )
+
+
+def fetch_token(oauth_key, oauth_secret, urlopen=None):
+    """Fetch a ~1h access token via the client-credentials grant."""
+    urlopen = urlopen or urllib.request.urlopen
+    body = urllib.parse.urlencode({"grant_type": "client_credentials"}).encode()
+    basic = base64.b64encode(f"{oauth_key}:{oauth_secret}".encode()).decode()
+    req = urllib.request.Request(
+        TOKEN_URL,
+        data=body,
+        headers={
+            "Authorization": f"Basic {basic}",
+            "Content-Type": "application/x-www-form-urlencoded",
+        },
+    )
+    try:
+        with urlopen(req) as resp:
+            data = json.loads(resp.read().decode())
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode(errors="replace")
+        raise AuthError(
+            f"token request failed ({e.code}): verify the OAuth consumer is "
+            f"private and has pullrequest:write. {detail}"
+        )
+    return data["access_token"]
