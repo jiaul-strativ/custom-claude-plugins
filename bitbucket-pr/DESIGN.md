@@ -26,7 +26,7 @@ via the REST API. Replaces the GitHub-only `commit-push-pr` command (which uses
 | Jira link in body | Yes — parse `VAY-####` from branch, prepend issue link |
 | Close source branch | Yes — `close_source_branch: true` |
 | Draft / WIP | Emulate via `[WIP]` title prefix (Bitbucket has no native draft) |
-| Drafting input | NON-merge commits only; title ≤ 80 chars, description ≤ 255 chars |
+| Drafting input | NON-merge commits only; title ≤ 80 chars; description = full PR template, no length cap |
 | Engine impl | Python3 stdlib (`urllib` + `json`) — no pip deps, robust JSON body |
 
 ## Packaging & distribution
@@ -110,8 +110,8 @@ git state (current branch, unpushed commits, dirty tree)
    │     ticket = VAY-####
    ├─ draft title + body via strativ-git-conventions
    │     (input = NON-merge commit log + diff against base)
-   │     title ≤ 80 chars   |   description ≤ 255 chars
-   │     body  = Jira link line  +  drafted summary (within limit)
+   │     title ≤ 80 chars   |   description = full PR template (no cap)
+   │     body  = Jira link line  +  full drafted description
    │     title = "[WIP] " prefix if user flags draft (counts toward 80)
    └─ scripts/bb_pr.py
          resolve creds for workspace (config file → env fallback)
@@ -129,8 +129,11 @@ git state (current branch, unpushed commits, dirty tree)
   leak into the generated text.
 - **Title:** max **80 characters** including any `[WIP] ` prefix. Re-draft
   tighter if exceeded.
-- **Description:** max **255 characters** across the full body including the
-  Jira link line. If summary + link exceed 255, trim the summary — never the link.
+- **Description:** **no length cap.** Use the full `strativ-git-conventions` PR
+  template (What / Why / How / Verification / Risks & Follow-up). The Jira link
+  goes on the first line, then the full description. Make it complete enough for
+  a reviewer to understand the change — do not artificially shorten. (The earlier
+  255-char limit was a commit-message rule mistakenly applied to PR bodies.)
 
 ## Engine detail (`bb_pr.py`)
 

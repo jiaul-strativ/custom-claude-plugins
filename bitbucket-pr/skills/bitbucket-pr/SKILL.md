@@ -48,15 +48,17 @@ Source material: `git log --no-merges <base>..<current-branch>` and
 
 Invoke `strativ-git-conventions` for:
 - a **title** (imperative, SEP-011 subject style), and
-- a **one-paragraph condensed summary** (the *What*, written for a reviewer).
+- a **full PR description** following the skill's PR template (What / Why /
+  How / Verification / Risks & Follow-up), written for a reviewer who hasn't
+  seen the ticket. Trivial PRs may collapse to a single **What** sentence.
 
-Then assemble within the hard limits:
+Then assemble:
 - **Title** ≤ **80 chars** including any `[WIP] ` prefix. If the user wants a
   draft/WIP PR, prepend `[WIP] ` (it counts toward 80). Re-draft tighter if over.
-- **Body** ≤ **255 chars** total. Build it as:
-  `<jira_base_url><TICKET>` on the first line (only if a ticket was parsed and a
-  Jira base URL is configured), then a blank line, then the condensed summary.
-  If the total exceeds 255, trim the summary — never the Jira link.
+- **Body** — no length cap. Put the Jira link on the first line
+  (`<jira_base_url><TICKET>`, only if a ticket was parsed and a Jira base URL is
+  configured), a blank line, then the full description. Make it complete enough
+  that a reviewer understands what changed and why — do not artificially shorten.
 
 Write the final body to a temp file (e.g. `/tmp/bb_pr_body.txt`) so newlines and
 quotes are not mangled by the shell.
