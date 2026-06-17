@@ -134,5 +134,56 @@ class TestCreatePr(unittest.TestCase):
         self.assertIn("already exists", str(ctx.exception).lower())
 
 
+class TestParseArgs(unittest.TestCase):
+    def test_flags(self):
+        ns = bb_pr.parse_args(
+            [
+                "--source", "feat/development/VAY-1",
+                "--dest", "development",
+                "--title", "feat: x",
+                "--body-file", "/tmp/b",
+                "--workspace", "ws",
+                "--slug", "slug",
+                "--close-source",
+                "--dry-run",
+            ]
+        )
+        self.assertEqual(ns.source, "feat/development/VAY-1")
+        self.assertEqual(ns.dest, "development")
+        self.assertTrue(ns.close_source)
+        self.assertTrue(ns.dry_run)
+
+
+class TestMain(unittest.TestCase):
+    def _args(self, body_path, extra):
+        return [
+            "--source", "feat/development/VAY-1",
+            "--dest", "development",
+            "--title", "feat: x",
+            "--body-file", str(body_path),
+            "--workspace", "ws",
+            "--slug", "slug",
+        ] + extra
+
+    def test_dry_run_makes_no_network_call(self):
+        d = tempfile.mkdtemp()
+        body = Path(d) / "b.txt"
+        body.write_text("desc body")
+        with mock.patch.object(bb_pr, "fetch_token") as ft:
+            rc = bb_pr.main(self._args(body, ["--dry-run"]))
+        self.assertEqual(rc, 0)
+        ft.assert_not_called()
+
+    def test_config_error_returns_1(self):
+        d = tempfile.mkdtemp()
+        body = Path(d) / "b.txt"
+        body.write_text("desc")
+        with mock.patch.object(
+            bb_pr, "load_config", side_effect=bb_pr.ConfigError("no creds")
+        ):
+            rc = bb_pr.main(self._args(body, []))
+        self.assertEqual(rc, 1)
+
+
 if __name__ == "__main__":
     unittest.main()

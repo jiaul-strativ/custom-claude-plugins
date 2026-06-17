@@ -1,15 +1,20 @@
 """Standalone Bitbucket Cloud PR engine — Python3 stdlib only."""
+import argparse
 import base64
 import json
+import os
 import re
+import sys
 import tomllib
 import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
+from pathlib import Path
 
 TOKEN_URL = "https://bitbucket.org/site/oauth2/access_token"
 API_BASE = "https://api.bitbucket.org/2.0"
+CONFIG_PATH = Path(os.path.expanduser("~/.config/bitbucket-pr/config.toml"))
 
 _BB_RE = re.compile(
     r"bitbucket\.org[:/](?P<ws>[^/]+)/(?P<slug>[^/]+?)(?:\.git)?/?$"
@@ -132,3 +137,53 @@ def create_pr(token, workspace, slug, payload, urlopen=None):
                 f"duplicate. {detail}"
             )
         raise PRError(f"create PR failed ({e.code}): {detail}")
+
+
+def parse_args(argv):
+    p = argparse.ArgumentParser(prog="bb_pr.py", description="Create a Bitbucket PR.")
+    p.add_argument("--source", required=True, help="source branch name")
+    p.add_argument("--dest", required=True, help="destination (base) branch name")
+    p.add_argument("--title", required=True, help="PR title (<=80 chars)")
+    p.add_argument("--body-file", required=True, help="path to file holding the PR body")
+    p.add_argument("--workspace", required=True, help="Bitbucket workspace")
+    p.add_argument("--slug", required=True, help="repository slug")
+    p.add_argument("--close-source", action="store_true", help="close source branch on merge")
+    p.add_argument("--dry-run", action="store_true", help="print payload + curl, do not POST")
+    return p.parse_args(argv)
+
+
+def curl_equiv(workspace, slug, payload):
+    url = f"{API_BASE}/repositories/{workspace}/{slug}/pullrequests"
+    return (
+        f"curl -X POST '{url}' \\\n"
+        "  -H 'Authorization: Bearer <TOKEN>' \\\n"
+        "  -H 'Content-Type: application/json' \\\n"
+        f"  -d '{json.dumps(payload)}'"
+    )
+
+
+def main(argv=None):
+    args = parse_args(argv if argv is not None else sys.argv[1:])
+    description = Path(args.body_file).read_text()
+    payload = build_payload(
+        args.source, args.dest, args.title, description, args.close_source
+    )
+    if args.dry_run:
+        print(json.dumps(payload, indent=2))
+        print()
+        print(curl_equiv(args.workspace, args.slug, payload))
+        return 0
+    try:
+        creds = load_config(args.workspace, os.environ, CONFIG_PATH)
+        token = fetch_token(creds.oauth_key, creds.oauth_secret)
+        result = create_pr(token, args.workspace, args.slug, payload)
+    except (ConfigError, AuthError, PRError) as e:
+        print(str(e), file=sys.stderr)
+        return 1
+    href = result.get("links", {}).get("html", {}).get("href", "(no url returned)")
+    print(href)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
