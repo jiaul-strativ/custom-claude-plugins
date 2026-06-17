@@ -90,5 +90,49 @@ class TestFetchToken(unittest.TestCase):
             bb_pr.fetch_token("K", "S", urlopen=fake_urlopen)
 
 
+class TestBuildPayload(unittest.TestCase):
+    def test_shape(self):
+        p = bb_pr.build_payload("feat/development/VAY-1", "development", "T", "B")
+        self.assertEqual(p["title"], "T")
+        self.assertEqual(p["source"]["branch"]["name"], "feat/development/VAY-1")
+        self.assertEqual(p["destination"]["branch"]["name"], "development")
+        self.assertEqual(p["description"], "B")
+        self.assertTrue(p["close_source_branch"])
+
+
+class TestCreatePr(unittest.TestCase):
+    def test_posts_bearer_and_returns_json(self):
+        captured = {}
+
+        def fake_urlopen(req):
+            captured["url"] = req.full_url
+            captured["auth"] = req.get_header("Authorization")
+            captured["method"] = req.get_method()
+            resp = io.BytesIO(
+                json.dumps({"links": {"html": {"href": "https://pr/1"}}}).encode()
+            )
+            resp.__enter__ = lambda s: s
+            resp.__exit__ = lambda s, *a: False
+            return resp
+
+        result = bb_pr.create_pr("TOK", "ws", "slug", {"title": "T"}, urlopen=fake_urlopen)
+        self.assertEqual(result["links"]["html"]["href"], "https://pr/1")
+        self.assertEqual(
+            captured["url"], "https://api.bitbucket.org/2.0/repositories/ws/slug/pullrequests"
+        )
+        self.assertEqual(captured["auth"], "Bearer TOK")
+        self.assertEqual(captured["method"], "POST")
+
+    def test_already_exists_maps_to_prerror(self):
+        def fake_urlopen(req):
+            raise urllib.error.HTTPError(
+                "u", 400, "Bad", {}, io.BytesIO(b'{"error": "PR already exists"}')
+            )
+
+        with self.assertRaises(bb_pr.PRError) as ctx:
+            bb_pr.create_pr("TOK", "ws", "slug", {}, urlopen=fake_urlopen)
+        self.assertIn("already exists", str(ctx.exception).lower())
+
+
 if __name__ == "__main__":
     unittest.main()

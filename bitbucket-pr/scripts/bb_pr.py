@@ -38,6 +38,10 @@ class AuthError(Exception):
     pass
 
 
+class PRError(Exception):
+    pass
+
+
 @dataclass
 class Creds:
     oauth_key: str
@@ -91,3 +95,40 @@ def fetch_token(oauth_key, oauth_secret, urlopen=None):
             f"private and has pullrequest:write. {detail}"
         )
     return data["access_token"]
+
+
+def build_payload(source, dest, title, description, close_source=True):
+    """Build the Bitbucket pullrequests POST body."""
+    return {
+        "title": title,
+        "source": {"branch": {"name": source}},
+        "destination": {"branch": {"name": dest}},
+        "description": description,
+        "close_source_branch": close_source,
+    }
+
+
+def create_pr(token, workspace, slug, payload, urlopen=None):
+    """POST a pull request; return the parsed JSON response."""
+    urlopen = urlopen or urllib.request.urlopen
+    url = f"{API_BASE}/repositories/{workspace}/{slug}/pullrequests"
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode(),
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    try:
+        with urlopen(req) as resp:
+            return json.loads(resp.read().decode())
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode(errors="replace")
+        if e.code == 400 and "already exists" in detail.lower():
+            raise PRError(
+                "a pull request for this branch already exists; not creating a "
+                f"duplicate. {detail}"
+            )
+        raise PRError(f"create PR failed ({e.code}): {detail}")
