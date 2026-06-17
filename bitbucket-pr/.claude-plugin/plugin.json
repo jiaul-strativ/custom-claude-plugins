@@ -1,6 +1,6 @@
 {
   "name": "bitbucket-pr",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Draft and create a Bitbucket Cloud pull request from the current git branch via the REST API.",
   "author": {
     "name": "Strativ"

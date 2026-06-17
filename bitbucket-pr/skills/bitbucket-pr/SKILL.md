@@ -75,8 +75,9 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/bb_pr.py" \
 ```
 
 On user confirmation, run the same command **without** `--dry-run`. The engine
-resolves creds (`~/.config/bitbucket-pr/config.toml` → env fallback), fetches an
-OAuth token, POSTs the PR, and prints the PR web URL. Relay that URL to the user.
+resolves creds (`~/.config/bitbucket-pr/config.toml` → env fallback), POSTs the
+PR using Atlassian API-token Basic auth, and prints the PR web URL. Relay that
+URL to the user.
 
 > The source branch is closed on merge by default. Pass `--no-close-source` to
 > opt out if the branch should be kept after merging.
@@ -88,8 +89,16 @@ OAuth token, POSTs the PR, and prints the PR web URL. Relay that URL to the user
   error / "already exists"). Surface the message verbatim; for "already exists",
   share the existing PR link rather than retrying.
 - No diff vs. base → nothing to open a PR for; stop.
+- 401/403 → verify the API token has the `pullrequest:write` Bitbucket scope and
+  the email is correct.
 
 ## First-time setup (tell the user if creds are missing)
+
+Create an Atlassian API token with scopes at
+https://id.atlassian.com/manage-profile/security/api-tokens → **Create API token
+with scopes** → name it, set an expiry, select **Bitbucket**, assign the
+**Pull requests: Write** scope (plus read). Authenticate with your account email
+and the token.
 
 Create `~/.config/bitbucket-pr/config.toml`:
 
@@ -97,9 +106,9 @@ Create `~/.config/bitbucket-pr/config.toml`:
 jira_base_url = "https://<org>.atlassian.net/browse/"
 
 [workspaces.<workspace>]
-oauth_key = "..."
-oauth_secret = "..."
+email = "you@example.com"
+api_token = "..."
 ```
 
-The OAuth consumer must be **private** with the **`pullrequest:write`** scope.
-Alternatively set `BB_OAUTH_KEY` / `BB_OAUTH_SECRET` / `JIRA_BASE_URL` env vars.
+Alternatively set `BB_EMAIL` / `BB_API_TOKEN` / `JIRA_BASE_URL` env vars (no
+config file needed for single-workspace users).

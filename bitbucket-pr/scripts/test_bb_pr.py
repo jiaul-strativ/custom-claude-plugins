@@ -40,58 +40,29 @@ class TestLoadConfig(unittest.TestCase):
         p = self._write(
             'jira_base_url = "https://x.atlassian.net/browse/"\n'
             "[workspaces.teammoresailing]\n"
-            'oauth_key = "K"\n'
-            'oauth_secret = "S"\n'
+            'email = "file@example.com"\n'
+            'api_token = "FILE_TOKEN"\n'
         )
         creds = bb_pr.load_config(
-            "teammoresailing", {"BB_OAUTH_KEY": "ENV"}, p
+            "teammoresailing", {"BB_EMAIL": "env@example.com", "BB_API_TOKEN": "ENV_TOKEN"}, p
         )
-        self.assertEqual(creds.oauth_key, "K")
-        self.assertEqual(creds.oauth_secret, "S")
+        self.assertEqual(creds.email, "file@example.com")
+        self.assertEqual(creds.api_token, "FILE_TOKEN")
         self.assertEqual(creds.jira_base_url, "https://x.atlassian.net/browse/")
 
     def test_env_fallback_when_no_file(self):
         creds = bb_pr.load_config(
             "teammoresailing",
-            {"BB_OAUTH_KEY": "EK", "BB_OAUTH_SECRET": "ES", "JIRA_BASE_URL": "J"},
+            {"BB_EMAIL": "env@example.com", "BB_API_TOKEN": "ENV_TOKEN", "JIRA_BASE_URL": "J"},
             Path("/nonexistent/config.toml"),
         )
-        self.assertEqual(creds.oauth_key, "EK")
-        self.assertEqual(creds.oauth_secret, "ES")
+        self.assertEqual(creds.email, "env@example.com")
+        self.assertEqual(creds.api_token, "ENV_TOKEN")
         self.assertEqual(creds.jira_base_url, "J")
 
     def test_missing_creds_raises(self):
         with self.assertRaises(bb_pr.ConfigError):
             bb_pr.load_config("teammoresailing", {}, Path("/nonexistent/config.toml"))
-
-
-class TestFetchToken(unittest.TestCase):
-    def test_sends_basic_auth_and_grant_type(self):
-        captured = {}
-
-        def fake_urlopen(req):
-            captured["url"] = req.full_url
-            captured["auth"] = req.get_header("Authorization")
-            captured["body"] = req.data
-            resp = io.BytesIO(json.dumps({"access_token": "TOK"}).encode())
-            resp.__enter__ = lambda s: s
-            resp.__exit__ = lambda s, *a: False
-            return resp
-
-        token = bb_pr.fetch_token("K", "S", urlopen=fake_urlopen)
-        self.assertEqual(token, "TOK")
-        self.assertEqual(captured["url"], bb_pr.TOKEN_URL)
-        self.assertTrue(captured["auth"].startswith("Basic "))
-        self.assertIn(b"grant_type=client_credentials", captured["body"])
-
-    def test_http_error_maps_to_auth_error(self):
-        def fake_urlopen(req):
-            raise urllib.error.HTTPError(
-                bb_pr.TOKEN_URL, 401, "Unauthorized", {}, io.BytesIO(b"bad creds")
-            )
-
-        with self.assertRaises(bb_pr.AuthError):
-            bb_pr.fetch_token("K", "S", urlopen=fake_urlopen)
 
 
 class TestBuildPayload(unittest.TestCase):
@@ -105,7 +76,7 @@ class TestBuildPayload(unittest.TestCase):
 
 
 class TestCreatePr(unittest.TestCase):
-    def test_posts_bearer_and_returns_json(self):
+    def test_posts_basic_auth_and_returns_json(self):
         captured = {}
 
         def fake_urlopen(req):
@@ -119,12 +90,12 @@ class TestCreatePr(unittest.TestCase):
             resp.__exit__ = lambda s, *a: False
             return resp
 
-        result = bb_pr.create_pr("TOK", "ws", "slug", {"title": "T"}, urlopen=fake_urlopen)
+        result = bb_pr.create_pr("me@x.com", "TOKEN", "ws", "slug", {"title": "T"}, urlopen=fake_urlopen)
         self.assertEqual(result["links"]["html"]["href"], "https://pr/1")
         self.assertEqual(
             captured["url"], "https://api.bitbucket.org/2.0/repositories/ws/slug/pullrequests"
         )
-        self.assertEqual(captured["auth"], "Bearer TOK")
+        self.assertTrue(captured["auth"].startswith("Basic "))
         self.assertEqual(captured["method"], "POST")
 
     def test_already_exists_maps_to_prerror(self):
@@ -134,8 +105,21 @@ class TestCreatePr(unittest.TestCase):
             )
 
         with self.assertRaises(bb_pr.PRError) as ctx:
-            bb_pr.create_pr("TOK", "ws", "slug", {}, urlopen=fake_urlopen)
+            bb_pr.create_pr("me@x.com", "TOKEN", "ws", "slug", {}, urlopen=fake_urlopen)
         self.assertIn("already exists", str(ctx.exception).lower())
+
+    def test_401_maps_to_prerror_mentioning_scope(self):
+        def fake_urlopen(req):
+            raise urllib.error.HTTPError(
+                "u", 401, "Unauthorized", {}, io.BytesIO(b"bad credentials")
+            )
+
+        with self.assertRaises(bb_pr.PRError) as ctx:
+            bb_pr.create_pr("me@x.com", "TOKEN", "ws", "slug", {}, urlopen=fake_urlopen)
+        msg = str(ctx.exception).lower()
+        self.assertIn("401", msg)
+        # should mention the scope or token verification
+        self.assertTrue("scope" in msg or "api token" in msg or "pullrequest" in msg)
 
 
 class TestParseArgs(unittest.TestCase):
@@ -186,10 +170,10 @@ class TestMain(unittest.TestCase):
         d = tempfile.mkdtemp()
         body = Path(d) / "b.txt"
         body.write_text("desc body")
-        with mock.patch.object(bb_pr, "fetch_token") as ft:
+        with mock.patch.object(bb_pr, "create_pr") as cp:
             rc = bb_pr.main(self._args(body, ["--dry-run"]))
         self.assertEqual(rc, 0)
-        ft.assert_not_called()
+        cp.assert_not_called()
 
     def test_config_error_returns_1(self):
         d = tempfile.mkdtemp()

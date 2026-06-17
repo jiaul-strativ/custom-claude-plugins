@@ -15,8 +15,8 @@ via the REST API. Replaces the GitHub-only `commit-push-pr` command (which uses
 
 | Topic | Decision |
 |-------|----------|
-| Auth | OAuth 2.0 access token |
-| Token flow | Client-credentials grant (non-interactive, fresh token per run) |
+| Auth | Atlassian API token, HTTP Basic `email:api_token` |
+| Token flow | No token-fetch step — API token used directly per request; user-level, no workspace admin needed |
 | Deliverable | **Plugin** (skill + helper script), shared via a marketplace |
 | Distribution | Local path during build; publish to a shared marketplace repo later |
 | Workspace/slug | Auto-derived per-repo from `git remote get-url origin` |
@@ -65,8 +65,8 @@ this move is a copy, not a rewrite.
 1. **`SKILL.md`** — orchestrator. Inspects git state, parses the branch,
    delegates title/body drafting to `strativ-git-conventions`, confirms the
    base branch, invokes the engine.
-2. **`scripts/bb_pr.py`** — standalone Python3 stdlib engine. Two jobs:
-   (a) fetch an OAuth access token via client-credentials, (b) POST the PR.
+2. **`scripts/bb_pr.py`** — standalone Python3 stdlib engine. Resolves
+   credentials, then POSTs the PR using Atlassian API-token Basic auth.
    No dependency on any app venv.
 3. **`plugin.json`** — manifest: `name`, `version`, `description`.
 
@@ -80,13 +80,11 @@ reads, in priority order:
    jira_base_url = "https://<org>.atlassian.net/browse/"
 
    [workspaces.teammoresailing]
-   oauth_key = "..."
-   oauth_secret = "..."
+   email = "you@example.com"
+   api_token = "..."
    ```
-   Multi-workspace: one `[workspaces.X]` block per workspace. This resolves the
-   OAuth single-workspace limit (each client-credentials consumer authorizes
-   only its own workspace).
-2. **Env-var fallback** — `BB_OAUTH_KEY`, `BB_OAUTH_SECRET`, `JIRA_BASE_URL`
+   Multi-workspace: one `[workspaces.X]` block per workspace.
+2. **Env-var fallback** — `BB_EMAIL`, `BB_API_TOKEN`, `JIRA_BASE_URL`
    for single-workspace users who prefer not to keep a config file.
 
 **Workspace + slug are never configured** — always derived per-repo from
@@ -116,6 +114,7 @@ git state (current branch, unpushed commits, dirty tree)
    └─ scripts/bb_pr.py
          resolve creds for workspace (config file → env fallback)
          POST {api}/repositories/{ws}/{slug}/pullrequests
+               Authorization: Basic base64(email:api_token)
          { title, source.branch.name, destination.branch.name,
            description, close_source_branch: true }
       → print PR web URL
@@ -137,13 +136,15 @@ git state (current branch, unpushed commits, dirty tree)
 
 ## Engine detail (`bb_pr.py`)
 
-- **Token:** `POST https://bitbucket.org/site/oauth2/access_token`, HTTP Basic
-  auth (`key:secret`), form body `grant_type=client_credentials`. ~1h token,
-  fetched fresh each run.
+- **Auth:** HTTP Basic auth using Atlassian API token — `Authorization: Basic
+  base64(email:api_token)`. No token-fetch step. The API token is created at
+  https://id.atlassian.com/manage-profile/security/api-tokens with the Bitbucket
+  **Pull requests: Write** scope. Any user can create one; no workspace admin
+  required.
 - **Create PR:** `POST https://api.bitbucket.org/2.0/repositories/{ws}/{slug}/pullrequests`,
-  `Authorization: Bearer <token>`, JSON body.
+  `Authorization: Basic <base64>`, JSON body.
 - **CLI flags:** `--source`, `--dest`, `--title`, `--body-file`,
-  `--close-source`, `--workspace`, `--slug`, `--dry-run`. Description passed via
+  `--workspace`, `--slug`, `--no-close-source`, `--dry-run`. Description passed via
   `--body-file` (temp file) to avoid shell escaping of newlines/quotes.
 - **Exit codes:** non-zero on missing config, auth failure, or API error;
   prints a parsed error reason to stderr.
@@ -154,7 +155,7 @@ git state (current branch, unpushed commits, dirty tree)
 |-----------|----------|
 | origin remote not Bitbucket | Abort early — plugin is Bitbucket-only. |
 | No creds for derived workspace | Fail; name the workspace and the config block / env vars expected. |
-| Token request 401/400 | Message: verify OAuth consumer is private and has `pullrequest:write`. |
+| 401/403 | Message: verify API token has `pullrequest:write` Bitbucket scope and email is correct. |
 | Branch has no upstream | Skill pushes first before calling engine. |
 | No commit diff vs base | Abort — nothing to open a PR for. |
 | API 400 "already exists" | Surface the existing PR link; do not duplicate. |
@@ -162,11 +163,12 @@ git state (current branch, unpushed commits, dirty tree)
 
 ## Testing
 
-- **Engine unit tests:** mock `urllib.request.urlopen`; assert token request
-  shape, PR payload construction, config resolution (file vs env), flag
-  parsing, and error mapping. No live calls.
+- **Engine unit tests:** mock `urllib.request.urlopen`; assert Basic auth header,
+  PR payload construction, config resolution (file vs env), flag parsing, and
+  error mapping. No live calls.
 - **Skill dry-run:** `--dry-run` prints the resolved payload and an equivalent
-  curl command without POSTing — for manual flow verification.
+  curl command (`-u '<EMAIL>:<API_TOKEN>'`) without POSTing — for manual flow
+  verification.
 
 ## Out of scope (YAGNI)
 

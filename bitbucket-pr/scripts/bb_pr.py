@@ -7,12 +7,10 @@ import re
 import sys
 import tomllib
 import urllib.error
-import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
-TOKEN_URL = "https://bitbucket.org/site/oauth2/access_token"
 API_BASE = "https://api.bitbucket.org/2.0"
 CONFIG_PATH = Path(os.path.expanduser("~/.config/bitbucket-pr/config.toml"))
 
@@ -39,69 +37,34 @@ class ConfigError(Exception):
     pass
 
 
-class AuthError(Exception):
-    pass
-
-
 class PRError(Exception):
     pass
 
 
 @dataclass
 class Creds:
-    oauth_key: str
-    oauth_secret: str
+    email: str
+    api_token: str
     jira_base_url: str | None
 
 
 def load_config(workspace, env, config_path):
-    """Resolve OAuth creds for a workspace: config file first, env fallback."""
+    """Resolve API-token creds for a workspace: config file first, env fallback."""
     if config_path.exists():
         with config_path.open("rb") as f:
             data = tomllib.load(f)
         block = data.get("workspaces", {}).get(workspace, {})
-        if block.get("oauth_key") and block.get("oauth_secret"):
-            return Creds(
-                block["oauth_key"],
-                block["oauth_secret"],
-                data.get("jira_base_url"),
-            )
-    key = env.get("BB_OAUTH_KEY")
-    secret = env.get("BB_OAUTH_SECRET")
-    if key and secret:
-        return Creds(key, secret, env.get("JIRA_BASE_URL"))
+        if block.get("email") and block.get("api_token"):
+            return Creds(block["email"], block["api_token"], data.get("jira_base_url"))
+    email = env.get("BB_EMAIL")
+    api_token = env.get("BB_API_TOKEN")
+    if email and api_token:
+        return Creds(email, api_token, env.get("JIRA_BASE_URL"))
     raise ConfigError(
         f"no credentials for workspace {workspace!r}. "
-        f"Add a [workspaces.{workspace}] block to {config_path} "
-        "or set BB_OAUTH_KEY / BB_OAUTH_SECRET."
+        f"Add a [workspaces.{workspace}] block with email + api_token to {config_path} "
+        "or set BB_EMAIL / BB_API_TOKEN."
     )
-
-
-def fetch_token(oauth_key, oauth_secret, urlopen=None):
-    """Fetch a ~1h access token via the client-credentials grant."""
-    urlopen = urlopen or urllib.request.urlopen
-    body = urllib.parse.urlencode({"grant_type": "client_credentials"}).encode()
-    basic = base64.b64encode(f"{oauth_key}:{oauth_secret}".encode()).decode()
-    req = urllib.request.Request(
-        TOKEN_URL,
-        data=body,
-        headers={
-            "Authorization": f"Basic {basic}",
-            "Content-Type": "application/x-www-form-urlencoded",
-        },
-    )
-    try:
-        with urlopen(req) as resp:
-            data = json.loads(resp.read().decode())
-    except urllib.error.HTTPError as e:
-        detail = e.read().decode(errors="replace")
-        raise AuthError(
-            f"token request failed ({e.code}): verify the OAuth consumer is "
-            f"private and has pullrequest:write. {detail}"
-        ) from e
-    if "access_token" not in data:
-        raise AuthError("token response missing access_token") from None
-    return data["access_token"]
 
 
 def build_payload(source, dest, title, description, close_source=True):
@@ -115,15 +78,16 @@ def build_payload(source, dest, title, description, close_source=True):
     }
 
 
-def create_pr(token, workspace, slug, payload, urlopen=None):
-    """POST a pull request; return the parsed JSON response."""
+def create_pr(email, api_token, workspace, slug, payload, urlopen=None):
+    """POST a pull request using API-token Basic auth; return the parsed JSON response."""
     urlopen = urlopen or urllib.request.urlopen
     url = f"{API_BASE}/repositories/{workspace}/{slug}/pullrequests"
+    basic = base64.b64encode(f"{email}:{api_token}".encode()).decode()
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode(),
         headers={
-            "Authorization": f"Bearer {token}",
+            "Authorization": f"Basic {basic}",
             "Content-Type": "application/json",
         },
         method="POST",
@@ -133,6 +97,12 @@ def create_pr(token, workspace, slug, payload, urlopen=None):
             return json.loads(resp.read().decode())
     except urllib.error.HTTPError as e:
         detail = e.read().decode(errors="replace")
+        if e.code in (401, 403):
+            raise PRError(
+                f"authentication failed ({e.code}): verify your API token has the "
+                "Bitbucket 'pullrequest:write' scope and your email is correct. "
+                f"{detail}"
+            ) from e
         if e.code == 400 and "already exists" in detail.lower():
             raise PRError(
                 "a pull request for this branch already exists; not creating a "
@@ -158,7 +128,7 @@ def curl_equiv(workspace, slug, payload):
     url = f"{API_BASE}/repositories/{workspace}/{slug}/pullrequests"
     return (
         f"curl -X POST '{url}' \\\n"
-        "  -H 'Authorization: Bearer <TOKEN>' \\\n"
+        "  -u '<EMAIL>:<API_TOKEN>' \\\n"
         "  -H 'Content-Type: application/json' \\\n"
         f"  -d '{json.dumps(payload)}'"
     )
@@ -168,7 +138,7 @@ def main(argv=None):
     args = parse_args(argv if argv is not None else sys.argv[1:])
     description = Path(args.body_file).read_text()
     payload = build_payload(
-        args.source, args.dest, args.title, description, close_source=not args.no_close_source
+        args.source, args.dest, args.title, description, not args.no_close_source
     )
     if args.dry_run:
         print(json.dumps(payload, indent=2))
@@ -177,9 +147,10 @@ def main(argv=None):
         return 0
     try:
         creds = load_config(args.workspace, os.environ, CONFIG_PATH)
-        token = fetch_token(creds.oauth_key, creds.oauth_secret)
-        result = create_pr(token, args.workspace, args.slug, payload)
-    except (ConfigError, AuthError, PRError) as e:
+        result = create_pr(
+            creds.email, creds.api_token, args.workspace, args.slug, payload
+        )
+    except (ConfigError, PRError) as e:
         print(str(e), file=sys.stderr)
         return 1
     href = result.get("links", {}).get("html", {}).get("href", "(no url returned)")
