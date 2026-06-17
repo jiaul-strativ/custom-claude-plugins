@@ -17,7 +17,7 @@ API_BASE = "https://api.bitbucket.org/2.0"
 CONFIG_PATH = Path(os.path.expanduser("~/.config/bitbucket-pr/config.toml"))
 
 _BB_RE = re.compile(
-    r"bitbucket\.org[:/](?P<ws>[^/]+)/(?P<slug>[^/]+?)(?:\.git)?/?$"
+    r"(?:^|@|//)bitbucket\.org[:/](?P<ws>[^/]+)/(?P<slug>[^/]+?)(?:\.git)?/?$"
 )
 
 
@@ -98,7 +98,9 @@ def fetch_token(oauth_key, oauth_secret, urlopen=None):
         raise AuthError(
             f"token request failed ({e.code}): verify the OAuth consumer is "
             f"private and has pullrequest:write. {detail}"
-        )
+        ) from e
+    if "access_token" not in data:
+        raise AuthError("token response missing access_token") from None
     return data["access_token"]
 
 
@@ -135,8 +137,8 @@ def create_pr(token, workspace, slug, payload, urlopen=None):
             raise PRError(
                 "a pull request for this branch already exists; not creating a "
                 f"duplicate. {detail}"
-            )
-        raise PRError(f"create PR failed ({e.code}): {detail}")
+            ) from e
+        raise PRError(f"create PR failed ({e.code}): {detail}") from e
 
 
 def parse_args(argv):
@@ -147,7 +149,7 @@ def parse_args(argv):
     p.add_argument("--body-file", required=True, help="path to file holding the PR body")
     p.add_argument("--workspace", required=True, help="Bitbucket workspace")
     p.add_argument("--slug", required=True, help="repository slug")
-    p.add_argument("--close-source", action="store_true", help="close source branch on merge")
+    p.add_argument("--no-close-source", action="store_true", help="do not close the source branch on merge")
     p.add_argument("--dry-run", action="store_true", help="print payload + curl, do not POST")
     return p.parse_args(argv)
 
@@ -166,7 +168,7 @@ def main(argv=None):
     args = parse_args(argv if argv is not None else sys.argv[1:])
     description = Path(args.body_file).read_text()
     payload = build_payload(
-        args.source, args.dest, args.title, description, args.close_source
+        args.source, args.dest, args.title, description, close_source=not args.no_close_source
     )
     if args.dry_run:
         print(json.dumps(payload, indent=2))

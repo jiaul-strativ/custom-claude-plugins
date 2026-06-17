@@ -24,6 +24,10 @@ class TestDeriveRepo(unittest.TestCase):
         with self.assertRaises(ValueError):
             bb_pr.derive_repo("git@github.com:foo/bar.git")
 
+    def test_evil_host_raises(self):
+        with self.assertRaises(ValueError):
+            bb_pr.derive_repo("https://evil-bitbucket.org/ws/slug")
+
 
 class TestLoadConfig(unittest.TestCase):
     def _write(self, text):
@@ -135,23 +139,36 @@ class TestCreatePr(unittest.TestCase):
 
 
 class TestParseArgs(unittest.TestCase):
+    def _base_args(self):
+        return [
+            "--source", "feat/development/VAY-1",
+            "--dest", "development",
+            "--title", "feat: x",
+            "--body-file", "/tmp/b",
+            "--workspace", "ws",
+            "--slug", "slug",
+        ]
+
     def test_flags(self):
-        ns = bb_pr.parse_args(
-            [
-                "--source", "feat/development/VAY-1",
-                "--dest", "development",
-                "--title", "feat: x",
-                "--body-file", "/tmp/b",
-                "--workspace", "ws",
-                "--slug", "slug",
-                "--close-source",
-                "--dry-run",
-            ]
-        )
+        ns = bb_pr.parse_args(self._base_args() + ["--dry-run"])
         self.assertEqual(ns.source, "feat/development/VAY-1")
         self.assertEqual(ns.dest, "development")
-        self.assertTrue(ns.close_source)
+        self.assertFalse(ns.no_close_source)  # default: closing is enabled
         self.assertTrue(ns.dry_run)
+
+    def test_close_source_enabled_by_default(self):
+        """close_source_branch must default to true (spec DESIGN.md §3)."""
+        import tempfile
+        from pathlib import Path
+        d = tempfile.mkdtemp()
+        body = Path(d) / "b.txt"
+        body.write_text("desc")
+        ns = bb_pr.parse_args(self._base_args() + ["--body-file", str(body), "--dry-run"])
+        self.assertFalse(ns.no_close_source)
+
+    def test_no_close_source_flag_disables_closing(self):
+        ns = bb_pr.parse_args(self._base_args() + ["--no-close-source"])
+        self.assertTrue(ns.no_close_source)
 
 
 class TestMain(unittest.TestCase):

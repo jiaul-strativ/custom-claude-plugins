@@ -69,12 +69,15 @@ First show the user the resolved payload:
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/bb_pr.py" \
   --source "<current-branch>" --dest "<confirmed-base>" \
   --title "<title>" --body-file /tmp/bb_pr_body.txt \
-  --workspace "<ws>" --slug "<slug>" --close-source --dry-run
+  --workspace "<ws>" --slug "<slug>" --dry-run
 ```
 
 On user confirmation, run the same command **without** `--dry-run`. The engine
 resolves creds (`~/.config/bitbucket-pr/config.toml` → env fallback), fetches an
 OAuth token, POSTs the PR, and prints the PR web URL. Relay that URL to the user.
+
+> The source branch is closed on merge by default. Pass `--no-close-source` to
+> opt out if the branch should be kept after merging.
 
 ## Errors
 
