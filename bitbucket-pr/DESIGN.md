@@ -1,0 +1,174 @@
+# Design: `bitbucket-pr` plugin
+
+**Date:** 2026-06-17
+**Status:** Approved design — ready for implementation plan
+
+## Purpose
+
+A Claude Code **plugin** that takes the current git branch, optionally commits
+and pushes outstanding work, drafts a PR title and description from the
+branch's commit history and diff, then creates a Bitbucket Cloud pull request
+via the REST API. Replaces the GitHub-only `commit-push-pr` command (which uses
+`gh`) for Bitbucket-hosted repos. Packaged for easy install and team sharing.
+
+## Decisions (locked during brainstorming)
+
+| Topic | Decision |
+|-------|----------|
+| Auth | OAuth 2.0 access token |
+| Token flow | Client-credentials grant (non-interactive, fresh token per run) |
+| Deliverable | **Plugin** (skill + helper script), shared via a marketplace |
+| Distribution | Local path during build; publish to a shared marketplace repo later |
+| Workspace/slug | Auto-derived per-repo from `git remote get-url origin` |
+| Config | User config file keyed by workspace (+ env-var fallback) — secrets never in the plugin |
+| Base branch | Parse `<type>/<env>/<TICKET>` → base = `<env>`; **show and confirm**, allow override |
+| Reviewers | **Not** included (avoids UUID config) |
+| Jira link in body | Yes — parse `VAY-####` from branch, prepend issue link |
+| Close source branch | Yes — `close_source_branch: true` |
+| Draft / WIP | Emulate via `[WIP]` title prefix (Bitbucket has no native draft) |
+| Drafting input | NON-merge commits only; title ≤ 80 chars, description ≤ 255 chars |
+| Engine impl | Python3 stdlib (`urllib` + `json`) — no pip deps, robust JSON body |
+
+## Packaging & distribution
+
+### Plugin layout
+```
+bitbucket-pr/
+├── .claude-plugin/
+│   └── plugin.json            # name, semver version, description
+├── skills/
+│   └── bitbucket-pr/
+│       └── SKILL.md           # orchestrator
+├── scripts/
+│   └── bb_pr.py               # standalone engine
+└── DESIGN.md                  # this spec, versioned with the code
+```
+
+### Install (build phase — local path)
+```
+/plugin marketplace add <local-path-to-marketplace-or-plugin>
+/plugin install bitbucket-pr
+```
+
+### Publish later (team sharing)
+Move the plugin into a shared marketplace git repo (e.g.
+`strativ-claude-plugins`) carrying `.claude-plugin/marketplace.json`. Teammates:
+```
+/plugin marketplace add <git-url>
+/plugin install bitbucket-pr
+```
+`plugin.json` semver drives `/plugin update`. The local-path layout is built so
+this move is a copy, not a rewrite.
+
+## Components
+
+1. **`SKILL.md`** — orchestrator. Inspects git state, parses the branch,
+   delegates title/body drafting to `strativ-git-conventions`, confirms the
+   base branch, invokes the engine.
+2. **`scripts/bb_pr.py`** — standalone Python3 stdlib engine. Two jobs:
+   (a) fetch an OAuth access token via client-credentials, (b) POST the PR.
+   No dependency on any app venv.
+3. **`plugin.json`** — manifest: `name`, `version`, `description`.
+
+## Configuration (secrets stay out of the plugin)
+
+The plugin ships code only. Each user supplies credentials locally. The engine
+reads, in priority order:
+
+1. **User config file** — `~/.config/bitbucket-pr/config.toml` (git-ignored, per user):
+   ```toml
+   jira_base_url = "https://<org>.atlassian.net/browse/"
+
+   [workspaces.teammoresailing]
+   oauth_key = "..."
+   oauth_secret = "..."
+   ```
+   Multi-workspace: one `[workspaces.X]` block per workspace. This resolves the
+   OAuth single-workspace limit (each client-credentials consumer authorizes
+   only its own workspace).
+2. **Env-var fallback** — `BB_OAUTH_KEY`, `BB_OAUTH_SECRET`, `JIRA_BASE_URL`
+   for single-workspace users who prefer not to keep a config file.
+
+**Workspace + slug are never configured** — always derived per-repo from
+`git remote get-url origin` (e.g.
+`git@bitbucket.org:teammoresailing/tourbooker.git` → workspace
+`teammoresailing`, slug `tourbooker`). The derived workspace selects which
+`[workspaces.X]` creds to use. Non-Bitbucket remotes → abort early with a clear
+message (this plugin is Bitbucket-only).
+
+## Data flow
+
+```
+git state (current branch, unpushed commits, dirty tree)
+   │
+   ├─ derive workspace + slug from origin remote
+   │     (non-Bitbucket → abort)
+   ├─ dirty tree? → offer to commit (delegate strativ-git-conventions for message)
+   ├─ push branch → origin (set upstream if missing)
+   ├─ parse branch  <type>/<env>/<TICKET>
+   │     base   = <env>      → SHOW + CONFIRM (user may override)
+   │     ticket = VAY-####
+   ├─ draft title + body via strativ-git-conventions
+   │     (input = NON-merge commit log + diff against base)
+   │     title ≤ 80 chars   |   description ≤ 255 chars
+   │     body  = Jira link line  +  drafted summary (within limit)
+   │     title = "[WIP] " prefix if user flags draft (counts toward 80)
+   └─ scripts/bb_pr.py
+         resolve creds for workspace (config file → env fallback)
+         POST {api}/repositories/{ws}/{slug}/pullrequests
+         { title, source.branch.name, destination.branch.name,
+           description, close_source_branch: true }
+      → print PR web URL
+```
+
+## Drafting constraints (title & description)
+
+- **Ignore merge commits.** Source commits with
+  `git log --no-merges <base>..<branch>`. Merge commits
+  (`Merge remote-tracking branch ...`) carry no feature intent and must not
+  leak into the generated text.
+- **Title:** max **80 characters** including any `[WIP] ` prefix. Re-draft
+  tighter if exceeded.
+- **Description:** max **255 characters** across the full body including the
+  Jira link line. If summary + link exceed 255, trim the summary — never the link.
+
+## Engine detail (`bb_pr.py`)
+
+- **Token:** `POST https://bitbucket.org/site/oauth2/access_token`, HTTP Basic
+  auth (`key:secret`), form body `grant_type=client_credentials`. ~1h token,
+  fetched fresh each run.
+- **Create PR:** `POST https://api.bitbucket.org/2.0/repositories/{ws}/{slug}/pullrequests`,
+  `Authorization: Bearer <token>`, JSON body.
+- **CLI flags:** `--source`, `--dest`, `--title`, `--body-file`,
+  `--close-source`, `--workspace`, `--slug`, `--dry-run`. Description passed via
+  `--body-file` (temp file) to avoid shell escaping of newlines/quotes.
+- **Exit codes:** non-zero on missing config, auth failure, or API error;
+  prints a parsed error reason to stderr.
+
+## Error handling
+
+| Condition | Behavior |
+|-----------|----------|
+| origin remote not Bitbucket | Abort early — plugin is Bitbucket-only. |
+| No creds for derived workspace | Fail; name the workspace and the config block / env vars expected. |
+| Token request 401/400 | Message: verify OAuth consumer is private and has `pullrequest:write`. |
+| Branch has no upstream | Skill pushes first before calling engine. |
+| No commit diff vs base | Abort — nothing to open a PR for. |
+| API 400 "already exists" | Surface the existing PR link; do not duplicate. |
+| Branch not matching `<type>/<env>/<TICKET>` | Prompt user for base; skip Jira link. |
+
+## Testing
+
+- **Engine unit tests:** mock `urllib.request.urlopen`; assert token request
+  shape, PR payload construction, config resolution (file vs env), flag
+  parsing, and error mapping. No live calls.
+- **Skill dry-run:** `--dry-run` prints the resolved payload and an equivalent
+  curl command without POSTing — for manual flow verification.
+
+## Out of scope (YAGNI)
+
+- Reviewers / default-reviewer resolution.
+- Refresh-token or interactive OAuth flows.
+- Updating or merging existing PRs.
+- GitHub support (separate existing tooling).
+- Auto-publishing the marketplace repo (manual move when ready).

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "strativ-claude-plugins",
+  "description": "Strativ team Claude Code plugins.",
+  "owner": {
+    "name": "Strativ"
+  },
+  "plugins": [
+    {
+      "name": "bitbucket-pr",
+      "description": "Draft and create a Bitbucket Cloud pull request from the current git branch.",
+      "source": "./bitbucket-pr",
+      "category": "version-control"
+    }
+  ]
+}
