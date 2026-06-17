@@ -23,7 +23,7 @@ via the REST API. Replaces the GitHub-only `commit-push-pr` command (which uses
 | Config | User config file keyed by workspace (+ env-var fallback) — secrets never in the plugin |
 | Base branch | Parse `<type>/<env>/<TICKET>` → base = `<env>`; **show and confirm**, allow override |
 | Reviewers | **Not** included (avoids UUID config) |
-| Jira link in body | Yes — parse `VAY-####` from branch, prepend issue link |
+| Jira ref in body | Bare ticket number (e.g. `VAY-2513`) on first line — parsed from branch; no full URL, no config read |
 | Close source branch | Yes — `close_source_branch: true` |
 | Draft / WIP | Emulate via `[WIP]` title prefix (Bitbucket has no native draft) |
 | Drafting input | NON-merge commits only; title ≤ 80 chars; description = full PR template, no length cap |
@@ -109,7 +109,7 @@ git state (current branch, unpushed commits, dirty tree)
    ├─ draft title + body via strativ-git-conventions
    │     (input = NON-merge commit log + diff against base)
    │     title ≤ 80 chars   |   description = full PR template (no cap)
-   │     body  = Jira link line  +  full drafted description
+   │     body  = bare ticket number line  +  full drafted description
    │     title = "[WIP] " prefix if user flags draft (counts toward 80)
    └─ scripts/bb_pr.py
          resolve creds for workspace (config file → env fallback)
@@ -129,10 +129,12 @@ git state (current branch, unpushed commits, dirty tree)
 - **Title:** max **80 characters** including any `[WIP] ` prefix. Re-draft
   tighter if exceeded.
 - **Description:** **no length cap.** Use the full `strativ-git-conventions` PR
-  template (What / Why / How / Verification / Risks & Follow-up). The Jira link
-  goes on the first line, then the full description. Make it complete enough for
-  a reviewer to understand the change — do not artificially shorten. (The earlier
-  255-char limit was a commit-message rule mistakenly applied to PR bodies.)
+  template (What / Why / How / Verification / Risks & Follow-up). The **bare
+  ticket number** (e.g. `VAY-2513`, from the branch parse) goes on the first
+  line — not a full Jira URL, and the orchestrator does not read the config file
+  to build one. Then the full description. Make it complete enough for a reviewer
+  to understand the change — do not artificially shorten. (The earlier 255-char
+  limit was a commit-message rule mistakenly applied to PR bodies.)
 
 ## Engine detail (`bb_pr.py`)
 

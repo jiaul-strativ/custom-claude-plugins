@@ -55,10 +55,12 @@ Invoke `strativ-git-conventions` for:
 Then assemble:
 - **Title** ≤ **80 chars** including any `[WIP] ` prefix. If the user wants a
   draft/WIP PR, prepend `[WIP] ` (it counts toward 80). Re-draft tighter if over.
-- **Body** — no length cap. Put the Jira link on the first line
-  (`<jira_base_url><TICKET>`, only if a ticket was parsed and a Jira base URL is
-  configured), a blank line, then the full description. Make it complete enough
-  that a reviewer understands what changed and why — do not artificially shorten.
+- **Body** — no length cap. Put the bare ticket number on the first line
+  (just the key, e.g. `VAY-2513`, taken from the branch parse in Step 3 — when a
+  ticket was parsed), a blank line, then the full description. Do NOT read the
+  config file and do NOT build a full Jira URL; the bare ticket number is enough.
+  Make it complete enough that a reviewer understands what changed and why — do
+  not artificially shorten.
 
 Write the final body to a temp file (e.g. `/tmp/bb_pr_body.txt`) so newlines and
 quotes are not mangled by the shell.
