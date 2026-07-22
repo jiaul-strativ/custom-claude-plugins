@@ -1,0 +1,130 @@
+# strativ-claude-plugins
+
+Strativ team [Claude Code](https://claude.com/claude-code) plugin marketplace.
+
+Install the marketplace once, then install any plugin from it.
+
+## Install
+
+```
+/plugin marketplace add <git-url-or-local-path>
+/plugin install bitbucket-pr
+```
+
+`plugin.json` semver drives `/plugin update`.
+
+## Plugins
+
+| Plugin | Version | Description |
+|--------|---------|-------------|
+| [`bitbucket-pr`](./bitbucket-pr) | 0.2.0 | Draft and create a Bitbucket Cloud pull request from the current git branch via the REST API. |
+
+---
+
+## `bitbucket-pr`
+
+Takes the current git branch, optionally commits and pushes outstanding work,
+drafts a PR title + description from the branch's non-merge commits and diff,
+confirms the base branch, then creates a Bitbucket Cloud pull request via the
+REST API. Bitbucket-only — for GitHub use existing `gh`-based tooling.
+
+Trigger by asking Claude to "open a PR", "create a pull request", "raise a PR",
+or "make a PR" in a Bitbucket-hosted repo.
+
+### How it works
+
+```
+git state (current branch, unpushed commits, dirty tree)
+  ├─ derive workspace + slug from origin remote  (non-Bitbucket → abort)
+  ├─ dirty tree?      → offer to commit (delegates *-git-conventions for message)
+  ├─ push branch      → origin (set upstream if missing)
+  ├─ parse branch     <type>/<env>/<TICKET>  →  base = <env>, ticket = VAY-####
+  │                   show base + confirm (user may override)
+  ├─ draft title+body from non-merge log + diff vs base
+  │                   title ≤ 80 chars  |  body = bare ticket line + PR template
+  └─ scripts/bb_pr.py → POST pullrequest, print PR web URL
+```
+
+Branch format `<type>/<env>/<TICKET>` (e.g. `feat/development/VAY-2513`):
+base branch = `<env>`, ticket = `[A-Z]+-\d+` segment. Non-matching branch →
+prompts for base, skips Jira ref.
+
+### Auth & config
+
+Uses an Atlassian API token via HTTP Basic auth (`Authorization: Basic
+base64(email:api_token)`). No OAuth, no token-fetch step. Any user can create a
+token — no workspace admin needed.
+
+**Create a token:** https://id.atlassian.com/manage-profile/security/api-tokens
+→ **Create API token with scopes** → select **Bitbucket** → assign
+**Pull requests: Write** (plus read).
+
+Secrets stay out of the plugin. The engine reads, in priority order:
+
+1. **User config file** — `~/.config/bitbucket-pr/config.toml`:
+   ```toml
+   jira_base_url = "https://<org>.atlassian.net/browse/"
+
+   [workspaces.<workspace>]
+   email = "you@example.com"
+   api_token = "..."
+   ```
+   One `[workspaces.X]` block per workspace. Workspace + slug are never
+   configured — always derived from `git remote get-url origin`; the derived
+   workspace selects which creds to use.
+
+2. **Env-var fallback** — `BB_EMAIL`, `BB_API_TOKEN`, `JIRA_BASE_URL`
+   (single-workspace users who prefer no config file).
+
+### Engine (`scripts/bb_pr.py`)
+
+Python3 stdlib only (`urllib` + `json`) — no pip deps, no venv.
+
+```
+python3 scripts/bb_pr.py \
+  --source <branch> --dest <base> \
+  --title <title> --body-file <path> \
+  --workspace <ws> --slug <slug> [--dry-run] [--no-close-source]
+```
+
+- `POST https://api.bitbucket.org/2.0/repositories/{ws}/{slug}/pullrequests`
+- Body via `--body-file` (temp file) to avoid shell-mangling newlines/quotes.
+- `close_source_branch: true` by default; `--no-close-source` opts out.
+- `--dry-run` prints the resolved payload + equivalent `curl` without POSTing.
+- Non-zero exit on missing config / auth failure / API error; parsed reason to stderr.
+
+### Errors
+
+| Condition | Behavior |
+|-----------|----------|
+| origin not Bitbucket | abort early (Bitbucket-only) |
+| no creds for derived workspace | fail, name the workspace + expected config/env |
+| 401 / 403 | verify token has `pullrequest:write` scope and email is correct |
+| no diff vs base | nothing to open a PR for → stop |
+| API 400 "already exists" | surface existing PR link, no duplicate |
+
+### Tests
+
+```
+python3 -m pytest bitbucket-pr/scripts/
+```
+
+Engine unit tests mock `urllib.request.urlopen` — assert Basic auth header,
+payload construction, config resolution (file vs env), flag parsing, error
+mapping. No live calls.
+
+See [`bitbucket-pr/DESIGN.md`](./bitbucket-pr/DESIGN.md) for full design rationale.
+
+## Layout
+
+```
+.
+├── .claude-plugin/
+│   └── marketplace.json        # marketplace manifest
+└── bitbucket-pr/
+    ├── .claude-plugin/plugin.json
+    ├── skills/bitbucket-pr/SKILL.md    # orchestrator
+    ├── scripts/bb_pr.py                # standalone engine
+    ├── scripts/test_*.py               # unit tests
+    └── DESIGN.md
+```
