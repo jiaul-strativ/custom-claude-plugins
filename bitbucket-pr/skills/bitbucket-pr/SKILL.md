@@ -25,8 +25,9 @@ Bitbucket-only.
 Run `git status --porcelain`, `git branch --show-current`, and
 `git rev-list --count @{u}..HEAD` (tolerate no upstream).
 
-- **Dirty tree?** Offer to commit. If the user agrees, invoke the
-  `strativ-git-conventions` skill to draft a SEP-011 commit message for the diff,
+- **Dirty tree?** Offer to commit. If the user agrees, invoke any available
+  `*-git-conventions` skill to draft a commit message for the diff, and share the list of files that
+  need to staged
   then `git add -A && git commit`.
 - **No upstream or unpushed commits?** Push:
   `git push -u origin <current-branch>`.
@@ -34,6 +35,7 @@ Run `git status --porcelain`, `git branch --show-current`, and
 ## Step 3 — Parse the branch and confirm the base
 
 Branch format is `<type>/<env>/<TICKET>` (e.g. `feat/development/VAY-2513`).
+
 - Base branch = `<env>` (e.g. `development`).
 - Ticket = the `VAY-####` segment (regex `[A-Z]+-\d+`).
 
@@ -47,12 +49,14 @@ Source material: `git log --no-merges <base>..<current-branch>` and
 `git diff <base>..<current-branch>`. **Ignore merge commits.**
 
 Invoke `strativ-git-conventions` for:
+
 - a **title** (imperative, SEP-011 subject style), and
 - a **full PR description** following the skill's PR template (What / Why /
   How / Verification / Risks & Follow-up), written for a reviewer who hasn't
   seen the ticket. Trivial PRs may collapse to a single **What** sentence.
 
 Then assemble:
+
 - **Title** ≤ **80 chars** including any `[WIP] ` prefix. If the user wants a
   draft/WIP PR, prepend `[WIP] ` (it counts toward 80). Re-draft tighter if over.
 - **Body** — no length cap. Put the bare ticket number on the first line
