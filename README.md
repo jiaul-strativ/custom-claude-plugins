@@ -1,6 +1,6 @@
-# strativ-claude-plugins
+# claude-custom-plugins
 
-Strativ team [Claude Code](https://claude.com/claude-code) plugin marketplace.
+My Custom [Claude Code](https://claude.com/claude-code) plugin marketplace.
 
 Install the marketplace once, then install any plugin from it.
 

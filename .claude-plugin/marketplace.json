@@ -1,9 +1,9 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
-  "name": "strativ-claude-plugins",
-  "description": "Strativ team Claude Code plugins.",
+  "name": "claude-custom-plugins",
+  "description": "My Custom Claude Code plugins.",
   "owner": {
-    "name": "Strativ"
+    "name": "My Custom Plugins"
   },
   "plugins": [
     {
