@@ -1,4 +1,4 @@
-# Design: `bitbucket-pr` plugin
+# Design: `bb_tool` plugin
 
 **Date:** 2026-06-17
 **Status:** Approved design — ready for implementation plan
@@ -33,11 +33,11 @@ via the REST API. Replaces the GitHub-only `commit-push-pr` command (which uses
 
 ### Plugin layout
 ```
-bitbucket-pr/
+bb_tool/
 ├── .claude-plugin/
 │   └── plugin.json            # name, semver version, description
 ├── skills/
-│   └── bitbucket-pr/
+│   └── bitbucket-pr/          # skill name unchanged
 │       └── SKILL.md           # orchestrator
 ├── scripts/
 │   └── bb_pr.py               # standalone engine
@@ -47,7 +47,7 @@ bitbucket-pr/
 ### Install (build phase — local path)
 ```
 /plugin marketplace add <local-path-to-marketplace-or-plugin>
-/plugin install bitbucket-pr
+/plugin install bb_tool
 ```
 
 ### Publish later (team sharing)
@@ -55,7 +55,7 @@ Move the plugin into a shared marketplace git repo (e.g.
 `claude-custom-plugins`) carrying `.claude-plugin/marketplace.json`. Teammates:
 ```
 /plugin marketplace add <git-url>
-/plugin install bitbucket-pr
+/plugin install bb_tool
 ```
 `plugin.json` semver drives `/plugin update`. The local-path layout is built so
 this move is a copy, not a rewrite.
@@ -75,7 +75,7 @@ this move is a copy, not a rewrite.
 The plugin ships code only. Each user supplies credentials locally. The engine
 reads, in priority order:
 
-1. **User config file** — `~/.config/bitbucket-pr/config.toml` (git-ignored, per user):
+1. **User config file** — `~/.config/bb_tool/config.toml` (git-ignored, per user):
    ```toml
    jira_base_url = "https://<org>.atlassian.net/browse/"
 
