@@ -127,7 +127,7 @@ See [`bb_tool/DESIGN.md`](./bb_tool/DESIGN.md) for full design rationale.
 │   └── marketplace.json        # marketplace manifest
 └── bb_tool/
     ├── .claude-plugin/plugin.json
-    ├── skills/bitbucket-pr/SKILL.md    # orchestrator (skill name unchanged)
+    ├── skills/create-pr/SKILL.md       # orchestrator (one skill per action)
     ├── scripts/bb_pr.py                # standalone engine
     ├── scripts/test_*.py               # unit tests
     └── DESIGN.md

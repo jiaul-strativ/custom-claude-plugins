@@ -1,5 +1,5 @@
 ---
-name: bitbucket-pr
+name: create-pr
 description: >
   Create a Bitbucket Cloud pull request from the current git branch. Use when the
   user asks to "open a PR", "create a pull request", "raise a PR", or "make a PR"
