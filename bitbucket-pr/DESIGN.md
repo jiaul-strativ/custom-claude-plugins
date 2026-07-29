@@ -25,7 +25,7 @@ via the REST API. Replaces the GitHub-only `commit-push-pr` command (which uses
 | Reviewers | **Not** included (avoids UUID config) |
 | Jira ref in body | Bare ticket number (e.g. `VAY-2513`) on first line — parsed from branch; no full URL, no config read |
 | Close source branch | Yes — `close_source_branch: true` |
-| Draft / WIP | Emulate via `[WIP]` title prefix (Bitbucket has no native draft) |
+| Draft / WIP | Native `draft` field via engine `--draft` flag (superseded `[WIP]` emulation — see docs/superpowers/specs/2026-07-29-native-draft-pr-design.md) |
 | Drafting input | NON-merge commits only; title ≤ 80 chars; description = full PR template, no length cap |
 | Engine impl | Python3 stdlib (`urllib` + `json`) — no pip deps, robust JSON body |
 
@@ -110,7 +110,7 @@ git state (current branch, unpushed commits, dirty tree)
    │     (input = NON-merge commit log + diff against base)
    │     title ≤ 80 chars   |   description = full PR template (no cap)
    │     body  = bare ticket number line  +  full drafted description
-   │     title = "[WIP] " prefix if user flags draft (counts toward 80)
+   │     draft = pass --draft to engine if user flags a draft PR
    └─ scripts/bb_pr.py
          resolve creds for workspace (config file → env fallback)
          POST {api}/repositories/{ws}/{slug}/pullrequests
@@ -146,7 +146,7 @@ git state (current branch, unpushed commits, dirty tree)
 - **Create PR:** `POST https://api.bitbucket.org/2.0/repositories/{ws}/{slug}/pullrequests`,
   `Authorization: Basic <base64>`, JSON body.
 - **CLI flags:** `--source`, `--dest`, `--title`, `--body-file`,
-  `--workspace`, `--slug`, `--no-close-source`, `--dry-run`. Description passed via
+  `--workspace`, `--slug`, `--no-close-source`, `--draft`, `--dry-run`. Description passed via
   `--body-file` (temp file) to avoid shell escaping of newlines/quotes.
 - **Exit codes:** non-zero on missing config, auth failure, or API error;
   prints a parsed error reason to stderr.
