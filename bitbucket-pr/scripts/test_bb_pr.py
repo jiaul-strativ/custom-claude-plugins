@@ -74,6 +74,16 @@ class TestBuildPayload(unittest.TestCase):
         self.assertEqual(p["description"], "B")
         self.assertTrue(p["close_source_branch"])
 
+    def test_draft_defaults_false(self):
+        p = bb_pr.build_payload("feat/development/VAY-1", "development", "T", "B")
+        self.assertFalse(p["draft"])
+
+    def test_draft_true_when_set(self):
+        p = bb_pr.build_payload(
+            "feat/development/VAY-1", "development", "T", "B", draft=True
+        )
+        self.assertTrue(p["draft"])
+
 
 class TestCreatePr(unittest.TestCase):
     def test_posts_basic_auth_and_returns_json(self):
@@ -154,6 +164,14 @@ class TestParseArgs(unittest.TestCase):
         ns = bb_pr.parse_args(self._base_args() + ["--no-close-source"])
         self.assertTrue(ns.no_close_source)
 
+    def test_draft_defaults_false(self):
+        ns = bb_pr.parse_args(self._base_args() + ["--dry-run"])
+        self.assertFalse(ns.draft)
+
+    def test_draft_flag_sets_true(self):
+        ns = bb_pr.parse_args(self._base_args() + ["--draft", "--dry-run"])
+        self.assertTrue(ns.draft)
+
 
 class TestMain(unittest.TestCase):
     def _args(self, body_path, extra):
@@ -184,6 +202,16 @@ class TestMain(unittest.TestCase):
         ):
             rc = bb_pr.main(self._args(body, []))
         self.assertEqual(rc, 1)
+
+    def test_dry_run_draft_appears_in_payload(self):
+        d = tempfile.mkdtemp()
+        body = Path(d) / "b.txt"
+        body.write_text("desc body")
+        buf = io.StringIO()
+        with mock.patch("sys.stdout", buf):
+            rc = bb_pr.main(self._args(body, ["--draft", "--dry-run"]))
+        self.assertEqual(rc, 0)
+        self.assertIn('"draft": true', buf.getvalue())
 
 
 if __name__ == "__main__":
