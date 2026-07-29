@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 A Claude Code **plugin marketplace** (`claude-custom-plugins`). The root
 `.claude-plugin/marketplace.json` lists plugins; each plugin lives in its own
 top-level directory with its own `.claude-plugin/plugin.json`. Currently one
-plugin: `bitbucket-pr`.
+plugin: `bb_tool` (Bitbucket tooling; PR creation today, more tools planned).
 
 Adding a plugin = new top-level dir with a `plugin.json` + a new entry in
 `marketplace.json`. `test_manifests.py` asserts the two stay in sync.
@@ -18,7 +18,7 @@ Tests are stdlib `unittest`; `bb_pr.py` is imported by name, so **run from the
 scripts dir** (or add it to `sys.path`):
 
 ```bash
-cd bitbucket-pr/scripts
+cd bb_tool/scripts
 python3 -m unittest                          # all tests
 python3 -m unittest test_bb_pr               # one module
 python3 -m unittest test_bb_pr.TestCreatePr  # one class
@@ -27,7 +27,7 @@ python3 -m unittest test_bb_pr.TestCreatePr.test_401_maps_to_prerror_mentioning_
 
 Requires Python 3.11+ (`tomllib`). No pip deps — engine is stdlib only.
 
-## Architecture: `bitbucket-pr`
+## Architecture: `bb_tool`
 
 Two-layer split — an **orchestrator skill** (Claude follows it) and a
 **standalone engine** (Claude shells out to it):
@@ -40,7 +40,7 @@ Two-layer split — an **orchestrator skill** (Claude follows it) and a
   `load_config`, `build_payload`, `create_pr(..., urlopen=)` (urlopen is
   injectable — no network in tests), `parse_args`, `main`.
 
-Data flow and every locked design decision live in `bitbucket-pr/DESIGN.md` —
+Data flow and every locked design decision live in `bb_tool/DESIGN.md` —
 **read it before changing engine or skill behavior.** Key invariants that tests
 enforce and must not regress:
 
@@ -56,8 +56,9 @@ enforce and must not regress:
   `PRError`, `main` returns exit 1.
 - Body passed via `--body-file` (temp file), never inline, to avoid shell
   mangling newlines/quotes.
-- Title ≤ 80 chars incl. any `[WIP] ` prefix; body first line = bare ticket key
-  (e.g. `VAY-2513`), never a full Jira URL.
+- Title ≤ 80 chars; draft PRs use the engine's native `--draft` flag, not a
+  `[WIP] ` prefix. Body first line = bare ticket key (e.g. `VAY-2513`), never a
+  full Jira URL.
 
 Branch convention parsed by the skill: `<type>/<env>/<TICKET>` (e.g.
 `feat/development/VAY-2513`) → base = `<env>`, ticket = `[A-Z]+-\d+`.

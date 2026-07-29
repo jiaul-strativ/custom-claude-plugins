@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 API_BASE = "https://api.bitbucket.org/2.0"
-CONFIG_PATH = Path(os.path.expanduser("~/.config/bitbucket-pr/config.toml"))
+CONFIG_PATH = Path(os.path.expanduser("~/.config/bb_tool/config.toml"))
 
 _BB_RE = re.compile(
     r"(?:^|@|//)bitbucket\.org[:/](?P<ws>[^/]+)/(?P<slug>[^/]+?)(?:\.git)?/?$"

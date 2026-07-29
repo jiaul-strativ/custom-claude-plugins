@@ -81,7 +81,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/bb_pr.py" \
 ```
 
 On user confirmation, run the same command **without** `--dry-run`. The engine
-resolves creds (`~/.config/bitbucket-pr/config.toml` → env fallback), POSTs the
+resolves creds (`~/.config/bb_tool/config.toml` → env fallback), POSTs the
 PR using Atlassian API-token Basic auth, and prints the PR web URL. Relay that
 URL to the user.
 
@@ -109,7 +109,7 @@ with scopes** → name it, set an expiry, select **Bitbucket**, assign the
 **Pull requests: Write** scope (plus read). Authenticate with your account email
 and the token.
 
-Create `~/.config/bitbucket-pr/config.toml`:
+Create `~/.config/bb_tool/config.toml`:
 
 ```toml
 jira_base_url = "https://<org>.atlassian.net/browse/"

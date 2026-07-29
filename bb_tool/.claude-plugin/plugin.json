@@ -1,5 +1,5 @@
 {
-  "name": "bitbucket-pr",
+  "name": "bb_tool",
   "version": "0.3.0",
   "description": "Draft and create a Bitbucket Cloud pull request from the current git branch via the REST API.",
   "author": {

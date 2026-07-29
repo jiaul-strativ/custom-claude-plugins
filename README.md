@@ -8,7 +8,7 @@ Install the marketplace once, then install any plugin from it.
 
 ```
 /plugin marketplace add <git-url-or-local-path>
-/plugin install bitbucket-pr
+/plugin install bb_tool
 ```
 
 `plugin.json` semver drives `/plugin update`.
@@ -17,11 +17,14 @@ Install the marketplace once, then install any plugin from it.
 
 | Plugin | Version | Description |
 |--------|---------|-------------|
-| [`bitbucket-pr`](./bitbucket-pr) | 0.2.0 | Draft and create a Bitbucket Cloud pull request from the current git branch via the REST API. |
+| [`bb_tool`](./bb_tool) | 0.3.0 | Bitbucket tooling from the current git branch — create pull requests via the REST API (more tools planned). |
 
 ---
 
-## `bitbucket-pr`
+## `bb_tool`
+
+Bitbucket tooling. Today it creates pull requests (more tools planned — e.g.
+read a PR, list a author's PRs).
 
 Takes the current git branch, optionally commits and pushes outstanding work,
 drafts a PR title + description from the branch's non-merge commits and diff,
@@ -61,7 +64,7 @@ token — no workspace admin needed.
 
 Secrets stay out of the plugin. The engine reads, in priority order:
 
-1. **User config file** — `~/.config/bitbucket-pr/config.toml`:
+1. **User config file** — `~/.config/bb_tool/config.toml`:
    ```toml
    jira_base_url = "https://<org>.atlassian.net/browse/"
 
@@ -84,12 +87,13 @@ Python3 stdlib only (`urllib` + `json`) — no pip deps, no venv.
 python3 scripts/bb_pr.py \
   --source <branch> --dest <base> \
   --title <title> --body-file <path> \
-  --workspace <ws> --slug <slug> [--dry-run] [--no-close-source]
+  --workspace <ws> --slug <slug> [--draft] [--dry-run] [--no-close-source]
 ```
 
 - `POST https://api.bitbucket.org/2.0/repositories/{ws}/{slug}/pullrequests`
 - Body via `--body-file` (temp file) to avoid shell-mangling newlines/quotes.
 - `close_source_branch: true` by default; `--no-close-source` opts out.
+- `--draft` creates the PR as a native Bitbucket draft (no `[WIP]` title prefix).
 - `--dry-run` prints the resolved payload + equivalent `curl` without POSTing.
 - Non-zero exit on missing config / auth failure / API error; parsed reason to stderr.
 
@@ -106,14 +110,14 @@ python3 scripts/bb_pr.py \
 ### Tests
 
 ```
-python3 -m pytest bitbucket-pr/scripts/
+python3 -m pytest bb_tool/scripts/
 ```
 
 Engine unit tests mock `urllib.request.urlopen` — assert Basic auth header,
 payload construction, config resolution (file vs env), flag parsing, error
 mapping. No live calls.
 
-See [`bitbucket-pr/DESIGN.md`](./bitbucket-pr/DESIGN.md) for full design rationale.
+See [`bb_tool/DESIGN.md`](./bb_tool/DESIGN.md) for full design rationale.
 
 ## Layout
 
@@ -121,9 +125,9 @@ See [`bitbucket-pr/DESIGN.md`](./bitbucket-pr/DESIGN.md) for full design rationa
 .
 ├── .claude-plugin/
 │   └── marketplace.json        # marketplace manifest
-└── bitbucket-pr/
+└── bb_tool/
     ├── .claude-plugin/plugin.json
-    ├── skills/bitbucket-pr/SKILL.md    # orchestrator
+    ├── skills/bitbucket-pr/SKILL.md    # orchestrator (skill name unchanged)
     ├── scripts/bb_pr.py                # standalone engine
     ├── scripts/test_*.py               # unit tests
     └── DESIGN.md

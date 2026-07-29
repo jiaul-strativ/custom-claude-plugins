@@ -7,9 +7,9 @@
   },
   "plugins": [
     {
-      "name": "bitbucket-pr",
-      "description": "Draft and create a Bitbucket Cloud pull request from the current git branch.",
-      "source": "./bitbucket-pr",
+      "name": "bb_tool",
+      "description": "Bitbucket tooling from the current git branch — create PRs (more tools planned).",
+      "source": "./bb_tool",
       "category": "version-control"
     }
   ]

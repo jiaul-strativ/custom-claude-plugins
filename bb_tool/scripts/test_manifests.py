@@ -10,13 +10,13 @@ class TestManifests(unittest.TestCase):
         data = json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_text())
         self.assertEqual(data["name"], "claude-custom-plugins")
         names = [p["name"] for p in data["plugins"]]
-        self.assertIn("bitbucket-pr", names)
+        self.assertIn("bb_tool", names)
 
     def test_plugin_manifest_valid(self):
         data = json.loads(
-            (ROOT / "bitbucket-pr" / ".claude-plugin" / "plugin.json").read_text()
+            (ROOT / "bb_tool" / ".claude-plugin" / "plugin.json").read_text()
         )
-        self.assertEqual(data["name"], "bitbucket-pr")
+        self.assertEqual(data["name"], "bb_tool")
         self.assertRegex(data["version"], r"^\d+\.\d+\.\d+$")
         self.assertTrue(data["description"])
 
