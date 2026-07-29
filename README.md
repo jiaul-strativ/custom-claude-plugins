@@ -17,14 +17,19 @@ Install the marketplace once, then install any plugin from it.
 
 | Plugin | Version | Description |
 |--------|---------|-------------|
-| [`bb_tool`](./bb_tool) | 0.3.0 | Bitbucket tooling from the current git branch — create pull requests via the REST API (more tools planned). |
+| [`bb_tool`](./bb_tool) | 0.4.0 | Bitbucket tooling — create and decline pull requests via the REST API (more tools planned). |
 
 ---
 
 ## `bb_tool`
 
-Bitbucket tooling. Today it creates pull requests (more tools planned — e.g.
-read a PR, list a author's PRs).
+Bitbucket tooling — one skill + one engine per action, sharing a common core
+(`scripts/bb_common.py`). Actions today:
+
+- **`create-pr`** (`/bb_tool:create-pr`) — create a PR from the current branch.
+- **`decline-pr`** (`/bb_tool:decline-pr`) — decline an open PR by id or URL.
+
+More planned (read a PR, list a author's PRs, merge).
 
 Takes the current git branch, optionally commits and pushes outstanding work,
 drafts a PR title + description from the branch's non-merge commits and diff,
@@ -97,6 +102,20 @@ python3 scripts/bb_pr.py \
 - `--dry-run` prints the resolved payload + equivalent `curl` without POSTing.
 - Non-zero exit on missing config / auth failure / API error; parsed reason to stderr.
 
+### Engine (`scripts/bb_decline.py`)
+
+Declines (rejects) an open PR — sets its state to `DECLINED` (reversible).
+
+```
+python3 scripts/bb_decline.py \
+  --workspace <ws> --slug <slug> --pr-id <number-or-PR-URL> [--dry-run]
+```
+
+- `POST https://api.bitbucket.org/2.0/repositories/{ws}/{slug}/pullrequests/{id}/decline` (no body).
+- `--pr-id` accepts a bare number or a Bitbucket PR URL.
+- `--dry-run` prints the request without POSTing.
+- 404 → PR not found in the repo; 401/403 → token scope/email.
+
 ### Errors
 
 | Condition | Behavior |
@@ -117,7 +136,8 @@ Engine unit tests mock `urllib.request.urlopen` — assert Basic auth header,
 payload construction, config resolution (file vs env), flag parsing, error
 mapping. No live calls.
 
-See [`bb_tool/DESIGN.md`](./bb_tool/DESIGN.md) for full design rationale.
+See [`bb_tool/DESIGN.md`](./bb_tool/DESIGN.md) for full design rationale and
+[`bb_tool/CHANGELOG.md`](./bb_tool/CHANGELOG.md) for the version history.
 
 ## Layout
 
@@ -127,8 +147,11 @@ See [`bb_tool/DESIGN.md`](./bb_tool/DESIGN.md) for full design rationale.
 │   └── marketplace.json        # marketplace manifest
 └── bb_tool/
     ├── .claude-plugin/plugin.json
-    ├── skills/create-pr/SKILL.md       # orchestrator (one skill per action)
-    ├── scripts/bb_pr.py                # standalone engine
+    ├── skills/create-pr/SKILL.md       # orchestrator: create a PR
+    ├── skills/decline-pr/SKILL.md      # orchestrator: decline a PR
+    ├── scripts/bb_common.py            # shared core
+    ├── scripts/bb_pr.py                # create-PR engine
+    ├── scripts/bb_decline.py           # decline-PR engine
     ├── scripts/test_*.py               # unit tests
     └── DESIGN.md
 ```

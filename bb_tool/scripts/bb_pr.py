@@ -1,70 +1,29 @@
-"""Standalone Bitbucket Cloud PR engine — Python3 stdlib only."""
+"""Standalone Bitbucket Cloud PR-create engine — Python3 stdlib only."""
 import argparse
-import base64
 import json
 import os
-import re
 import sys
-import tomllib
 import urllib.error
 import urllib.request
-from dataclasses import dataclass
 from pathlib import Path
 
-API_BASE = "https://api.bitbucket.org/2.0"
-CONFIG_PATH = Path(os.path.expanduser("~/.config/bb_tool/config.toml"))
-
-_BB_RE = re.compile(
-    r"(?:^|@|//)bitbucket\.org[:/](?P<ws>[^/]+)/(?P<slug>[^/]+?)(?:\.git)?/?$"
+from bb_common import (
+    API_BASE,
+    CONFIG_PATH,
+    ConfigError,
+    Creds,
+    PRError,
+    build_request,
+    derive_repo,
+    load_config,
 )
 
-
-def derive_repo(remote_url):
-    """Return (workspace, slug) from an origin remote URL.
-
-    Raises ValueError if the remote is not on bitbucket.org.
-    """
-    m = _BB_RE.search(remote_url.strip())
-    if not m:
-        raise ValueError(
-            f"origin remote is not Bitbucket: {remote_url!r}. "
-            "This plugin is Bitbucket-only."
-        )
-    return m.group("ws"), m.group("slug")
-
-
-class ConfigError(Exception):
-    pass
-
-
-class PRError(Exception):
-    pass
-
-
-@dataclass
-class Creds:
-    email: str
-    api_token: str
-    jira_base_url: str | None
-
-
-def load_config(workspace, env, config_path):
-    """Resolve API-token creds for a workspace: config file first, env fallback."""
-    if config_path.exists():
-        with config_path.open("rb") as f:
-            data = tomllib.load(f)
-        block = data.get("workspaces", {}).get(workspace, {})
-        if block.get("email") and block.get("api_token"):
-            return Creds(block["email"], block["api_token"], data.get("jira_base_url"))
-    email = env.get("BB_EMAIL")
-    api_token = env.get("BB_API_TOKEN")
-    if email and api_token:
-        return Creds(email, api_token, env.get("JIRA_BASE_URL"))
-    raise ConfigError(
-        f"no credentials for workspace {workspace!r}. "
-        f"Add a [workspaces.{workspace}] block with email + api_token to {config_path} "
-        "or set BB_EMAIL / BB_API_TOKEN."
-    )
+# Re-exported from bb_common for back-compat with callers/tests that reach for
+# bb_pr.derive_repo, bb_pr.load_config, bb_pr.PRError, etc.
+__all__ = [
+    "API_BASE", "CONFIG_PATH", "ConfigError", "Creds", "PRError", "derive_repo",
+    "load_config", "build_payload", "create_pr", "parse_args", "main",
+]
 
 
 def build_payload(source, dest, title, description, close_source=True, draft=False):
@@ -83,16 +42,7 @@ def create_pr(email, api_token, workspace, slug, payload, urlopen=None):
     """POST a pull request using API-token Basic auth; return the parsed JSON response."""
     urlopen = urlopen or urllib.request.urlopen
     url = f"{API_BASE}/repositories/{workspace}/{slug}/pullrequests"
-    basic = base64.b64encode(f"{email}:{api_token}".encode()).decode()
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode(),
-        headers={
-            "Authorization": f"Basic {basic}",
-            "Content-Type": "application/json",
-        },
-        method="POST",
-    )
+    req = build_request("POST", url, email, api_token, payload)
     try:
         with urlopen(req) as resp:
             return json.loads(resp.read().decode())

@@ -36,13 +36,22 @@ via the REST API. Replaces the GitHub-only `commit-push-pr` command (which uses
 bb_tool/
 ├── .claude-plugin/
 │   └── plugin.json            # name, semver version, description
-├── skills/
-│   └── create-pr/            # one skill per action
-│       └── SKILL.md           # orchestrator
+├── skills/                    # one skill per action
+│   ├── create-pr/SKILL.md     # orchestrator: create a PR
+│   └── decline-pr/SKILL.md    # orchestrator: decline a PR
 ├── scripts/
-│   └── bb_pr.py               # standalone engine
+│   ├── bb_common.py           # shared core (derive_repo, load_config, build_request)
+│   ├── bb_pr.py               # create-PR engine
+│   └── bb_decline.py          # decline-PR engine
 └── DESIGN.md                  # this spec, versioned with the code
 ```
+
+**Multi-action architecture.** `bb_tool` hosts one skill + one engine script
+per action. Shared plumbing — repo derivation, credential resolution, and
+authenticated request construction (`build_request`) — lives in `bb_common.py`;
+each engine imports it and keeps its own action-specific error mapping. This is
+the base for future actions (get-pr, list-pr, ...). Action engines re-export the
+common symbols (`bb_pr.PRError`, etc.) so callers/tests need only one import.
 
 ### Install (build phase — local path)
 ```
@@ -150,6 +159,19 @@ git state (current branch, unpushed commits, dirty tree)
   `--body-file` (temp file) to avoid shell escaping of newlines/quotes.
 - **Exit codes:** non-zero on missing config, auth failure, or API error;
   prints a parsed error reason to stderr.
+
+## Engine detail (`bb_decline.py`)
+
+- **Decline PR:** `POST https://api.bitbucket.org/2.0/repositories/{ws}/{slug}/pullrequests/{id}/decline`,
+  `Authorization: Basic <base64>`, **no body**. Sets the PR state to `DECLINED`
+  (reversible — the PR can be re-opened). Same API token / `pullrequest:write`
+  scope as create.
+- **PR id input:** `--pr-id` accepts a bare number **or** a Bitbucket PR URL
+  (`.../pull-requests/{id}`); `parse_pr_id` extracts the integer.
+- **CLI flags:** `--workspace`, `--slug`, `--pr-id`, `--dry-run`.
+- **Error mapping:** 401/403 → scope message; 404 → PR not found in repo;
+  unparseable `--pr-id` → exit 1 with guidance. The orchestrator skill confirms
+  the target PR with the user before the non-dry-run POST.
 
 ## Error handling
 

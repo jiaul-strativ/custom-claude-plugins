@@ -1,0 +1,48 @@
+# Changelog
+
+All notable changes to the `bb_tool` plugin are documented here.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+The version here is the `version` field in `.claude-plugin/plugin.json`, which
+drives `/plugin update`.
+
+## [Unreleased]
+
+## [0.4.0] - 2026-07-29
+
+### Added
+- `decline-pr` action (`/bb_tool:decline-pr`): decline an open PR by number or
+  Bitbucket PR URL. Engine `scripts/bb_decline.py` with `--dry-run` preview; the
+  skill confirms the target PR before the state change.
+- Shared core `scripts/bb_common.py` (`derive_repo`, `load_config`,
+  `build_request`, `Creds`, error classes) — the base for a multi-action plugin.
+
+### Changed
+- **Renamed the plugin `bitbucket-pr` → `bb_tool`** (installs as `bb_tool`;
+  config moves to `~/.config/bb_tool/config.toml`).
+- **Renamed the skill `bitbucket-pr` → `create-pr`** (invocation is now
+  `/bb_tool:create-pr`) — one skill per action.
+- `bb_pr.py` refactored to import shared plumbing from `bb_common.py`
+  (re-exports the common symbols for back-compat).
+
+## [0.3.0] - 2026-07-29
+
+### Added
+- Native draft support: `--draft` flag sets Bitbucket's `draft` field on PR
+  creation.
+
+### Removed
+- `[WIP] ` title-prefix draft emulation (superseded by the native `draft` field).
+
+## [0.2.0] - 2026-06-17
+
+### Changed
+- Switched authentication from OAuth to an Atlassian API token over HTTP Basic
+  (`base64(email:api_token)`).
+
+## [0.1.0] - 2026-06-17
+
+### Added
+- Initial `create-pr` engine and skill: derive workspace/slug from the origin
+  remote, draft title/body, and create a Bitbucket Cloud PR via the REST API.

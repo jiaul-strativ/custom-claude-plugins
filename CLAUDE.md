@@ -67,6 +67,7 @@ Branch convention parsed by the skill: `<type>/<env>/<TICKET>` (e.g.
 
 - Commits: Conventional Commits (`feat`/`fix`/`docs(scope)`, `!` for breaking) —
   see `git log`.
-- `plugin.json` semver drives `/plugin update`; bump it on user-visible changes.
+- `plugin.json` semver drives `/plugin update`; bump it on user-visible changes
+  and add a matching entry to the plugin's `CHANGELOG.md` (Keep a Changelog).
 - The skill delegates commit-message and PR-body drafting to any available
   `*-git-conventions` skill — don't inline that logic.
