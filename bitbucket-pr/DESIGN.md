@@ -116,7 +116,7 @@ git state (current branch, unpushed commits, dirty tree)
          POST {api}/repositories/{ws}/{slug}/pullrequests
                Authorization: Basic base64(email:api_token)
          { title, source.branch.name, destination.branch.name,
-           description, close_source_branch: true }
+           description, close_source_branch: true, draft: <bool> }
       → print PR web URL
 ```
 
