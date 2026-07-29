@@ -17,7 +17,7 @@ Install the marketplace once, then install any plugin from it.
 
 | Plugin | Version | Description |
 |--------|---------|-------------|
-| [`bb_tool`](./bb_tool) | 0.5.0 | Bitbucket tooling — create/decline PRs and list unresolved PR comments via the REST API (more tools planned). |
+| [`bb_tool`](./bb_tool) | 0.6.0 | Bitbucket tooling — create/decline/show PRs and list unresolved PR comments via the REST API (more tools planned). |
 
 ---
 
@@ -29,8 +29,9 @@ Bitbucket tooling — one skill + one engine per action, sharing a common core
 - **`create-pr`** (`/bb_tool:create-pr`) — create a PR from the current branch.
 - **`decline-pr`** (`/bb_tool:decline-pr`) — decline an open PR by id or URL.
 - **`pr-comments`** (`/bb_tool:pr-comments`) — list unresolved comments on a PR.
+- **`get-pr`** (`/bb_tool:get-pr`) — show a PR (state, reviewers, description).
 
-More planned (read a PR, list a author's PRs, merge).
+More planned (list a author's PRs, merge).
 
 Takes the current git branch, optionally commits and pushes outstanding work,
 drafts a PR title + description from the branch's non-merge commits and diff,
@@ -133,6 +134,19 @@ python3 scripts/bb_comments.py \
   not `pending`.
 - Prints one readable block per comment (`#id  author  path:line  date` + body).
 
+### Engine (`scripts/bb_get.py`)
+
+Shows a single PR.
+
+```
+python3 scripts/bb_get.py \
+  --workspace <ws> --slug <slug> --pr-id <number-or-PR-URL> [--dry-run]
+```
+
+- `GET https://api.bitbucket.org/2.0/repositories/{ws}/{slug}/pullrequests/{id}`.
+- Prints state, draft, author, `source -> destination`, dates, reviewers with
+  approval status (from the PR's `participants`), web URL, and description.
+
 ### Errors
 
 | Condition | Behavior |
@@ -167,10 +181,12 @@ See [`bb_tool/DESIGN.md`](./bb_tool/DESIGN.md) for full design rationale and
     ├── skills/create-pr/SKILL.md       # orchestrator: create a PR
     ├── skills/decline-pr/SKILL.md      # orchestrator: decline a PR
     ├── skills/pr-comments/SKILL.md     # orchestrator: list unresolved comments
+    ├── skills/get-pr/SKILL.md          # orchestrator: show a PR
     ├── scripts/bb_common.py            # shared core
     ├── scripts/bb_pr.py                # create-PR engine
     ├── scripts/bb_decline.py           # decline-PR engine
     ├── scripts/bb_comments.py          # PR-comments engine
+    ├── scripts/bb_get.py               # get-PR engine
     ├── scripts/test_*.py               # unit tests
     ├── CHANGELOG.md
     └── DESIGN.md

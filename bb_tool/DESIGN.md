@@ -39,13 +39,15 @@ bb_tool/
 ├── skills/                    # one skill per action
 │   ├── create-pr/SKILL.md     # orchestrator: create a PR
 │   ├── decline-pr/SKILL.md    # orchestrator: decline a PR
-│   └── pr-comments/SKILL.md   # orchestrator: list unresolved comments
+│   ├── pr-comments/SKILL.md   # orchestrator: list unresolved comments
+│   └── get-pr/SKILL.md        # orchestrator: show a PR
 ├── scripts/
 │   ├── bb_common.py           # shared core (derive_repo, load_config, build_request,
 │   │                          #             parse_pr_id, get_paginated)
 │   ├── bb_pr.py               # create-PR engine
 │   ├── bb_decline.py          # decline-PR engine
-│   └── bb_comments.py         # PR-comments engine
+│   ├── bb_comments.py         # PR-comments engine
+│   └── bb_get.py              # get-PR engine
 ├── CHANGELOG.md               # Keep a Changelog; tracks plugin.json semver
 └── DESIGN.md                  # this spec, versioned with the code
 ```
@@ -189,6 +191,18 @@ git state (current branch, unpushed commits, dirty tree)
 - **Output:** readable blocks — `#id  author  <path:line | (general)>  date` and
   the raw body, indented. Empty result prints a "no unresolved comments" line.
 - **Read-only:** the orchestrator skill runs it without a confirmation step.
+- **Error mapping:** 401/403 → scope message; 404 → PR not found; unparseable
+  `--pr-id` → exit 1.
+
+## Engine detail (`bb_get.py`)
+
+- **Get PR:** `GET https://api.bitbucket.org/2.0/repositories/{ws}/{slug}/pullrequests/{id}`.
+- **Summary (`format_pr`):** state, draft flag, title, author,
+  `source -> destination`, created/updated dates, reviewers with approval
+  status, web URL, and description. Reviewer approval is derived from the PR's
+  `participants` (role `REVIEWER` + `approved` bool) — the `reviewers` array has
+  no approval flag.
+- **Read-only:** run without confirmation.
 - **Error mapping:** 401/403 → scope message; 404 → PR not found; unparseable
   `--pr-id` → exit 1.
 
