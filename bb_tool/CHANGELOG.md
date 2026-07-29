@@ -9,6 +9,13 @@ drives `/plugin update`.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-07-29
+
+### Added
+- `get-pr` action (`/bb_tool:get-pr`): show a PR by number or URL — title, state,
+  draft flag, author, source→destination branches, reviewers with approval
+  status, web URL, and description. Engine `scripts/bb_get.py`, readable output.
+
 ## [0.5.0] - 2026-07-29
 
 ### Added
