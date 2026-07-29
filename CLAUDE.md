@@ -32,7 +32,7 @@ Requires Python 3.11+ (`tomllib`). No pip deps — engine is stdlib only.
 Two-layer split — an **orchestrator skill** (Claude follows it) and a
 **standalone engine** (Claude shells out to it):
 
-- `skills/bitbucket-pr/SKILL.md` — the orchestrator. Claude reads git state,
+- `skills/create-pr/SKILL.md` — the orchestrator. Claude reads git state,
   derives workspace/slug, offers to commit + push, parses the branch, drafts
   title/body, then calls the engine. No secrets, no HTTP here.
 - `scripts/bb_pr.py` — the engine. Resolves creds, POSTs the PR, prints the URL.

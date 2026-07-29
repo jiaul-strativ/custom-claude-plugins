@@ -37,7 +37,7 @@ bb_tool/
 ├── .claude-plugin/
 │   └── plugin.json            # name, semver version, description
 ├── skills/
-│   └── bitbucket-pr/          # skill name unchanged
+│   └── create-pr/            # one skill per action
 │       └── SKILL.md           # orchestrator
 ├── scripts/
 │   └── bb_pr.py               # standalone engine
