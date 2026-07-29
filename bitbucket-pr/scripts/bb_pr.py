@@ -67,7 +67,7 @@ def load_config(workspace, env, config_path):
     )
 
 
-def build_payload(source, dest, title, description, close_source=True):
+def build_payload(source, dest, title, description, close_source=True, draft=False):
     """Build the Bitbucket pullrequests POST body."""
     return {
         "title": title,
@@ -75,6 +75,7 @@ def build_payload(source, dest, title, description, close_source=True):
         "destination": {"branch": {"name": dest}},
         "description": description,
         "close_source_branch": close_source,
+        "draft": draft,
     }
 
 
@@ -120,6 +121,7 @@ def parse_args(argv):
     p.add_argument("--workspace", required=True, help="Bitbucket workspace")
     p.add_argument("--slug", required=True, help="repository slug")
     p.add_argument("--no-close-source", action="store_true", help="do not close the source branch on merge")
+    p.add_argument("--draft", action="store_true", help="create the PR as a draft")
     p.add_argument("--dry-run", action="store_true", help="print payload + curl, do not POST")
     return p.parse_args(argv)
 
@@ -138,7 +140,8 @@ def main(argv=None):
     args = parse_args(argv if argv is not None else sys.argv[1:])
     description = Path(args.body_file).read_text()
     payload = build_payload(
-        args.source, args.dest, args.title, description, not args.no_close_source
+        args.source, args.dest, args.title, description,
+        not args.no_close_source, args.draft,
     )
     if args.dry_run:
         print(json.dumps(payload, indent=2))
