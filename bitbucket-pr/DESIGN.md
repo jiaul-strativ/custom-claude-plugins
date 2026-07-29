@@ -52,7 +52,7 @@ bitbucket-pr/
 
 ### Publish later (team sharing)
 Move the plugin into a shared marketplace git repo (e.g.
-`strativ-claude-plugins`) carrying `.claude-plugin/marketplace.json`. Teammates:
+`claude-custom-plugins`) carrying `.claude-plugin/marketplace.json`. Teammates:
 ```
 /plugin marketplace add <git-url>
 /plugin install bitbucket-pr
