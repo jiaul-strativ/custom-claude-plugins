@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repo is
 
-A Claude Code **plugin marketplace** (`strativ-claude-plugins`). The root
+A Claude Code **plugin marketplace** (`claude-custom-plugins`). The root
 `.claude-plugin/marketplace.json` lists plugins; each plugin lives in its own
 top-level directory with its own `.claude-plugin/plugin.json`. Currently one
 plugin: `bitbucket-pr`.
