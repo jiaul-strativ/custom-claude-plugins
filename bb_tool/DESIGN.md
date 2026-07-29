@@ -38,11 +38,15 @@ bb_tool/
 │   └── plugin.json            # name, semver version, description
 ├── skills/                    # one skill per action
 │   ├── create-pr/SKILL.md     # orchestrator: create a PR
-│   └── decline-pr/SKILL.md    # orchestrator: decline a PR
+│   ├── decline-pr/SKILL.md    # orchestrator: decline a PR
+│   └── pr-comments/SKILL.md   # orchestrator: list unresolved comments
 ├── scripts/
-│   ├── bb_common.py           # shared core (derive_repo, load_config, build_request)
+│   ├── bb_common.py           # shared core (derive_repo, load_config, build_request,
+│   │                          #             parse_pr_id, get_paginated)
 │   ├── bb_pr.py               # create-PR engine
-│   └── bb_decline.py          # decline-PR engine
+│   ├── bb_decline.py          # decline-PR engine
+│   └── bb_comments.py         # PR-comments engine
+├── CHANGELOG.md               # Keep a Changelog; tracks plugin.json semver
 └── DESIGN.md                  # this spec, versioned with the code
 ```
 
@@ -172,6 +176,21 @@ git state (current branch, unpushed commits, dirty tree)
 - **Error mapping:** 401/403 → scope message; 404 → PR not found in repo;
   unparseable `--pr-id` → exit 1 with guidance. The orchestrator skill confirms
   the target PR with the user before the non-dry-run POST.
+
+## Engine detail (`bb_comments.py`)
+
+- **List comments:** `GET https://api.bitbucket.org/2.0/repositories/{ws}/{slug}/pullrequests/{id}/comments`,
+  paginated — `get_paginated` follows `next` and concatenates every page's
+  `values`. `q=deleted=false` + `pagelen=100` trim the payload server-side.
+- **Unresolved-only filter (`keep_unresolved`):** client-side, keeps a comment
+  only when `deleted` is falsy, `resolution is None`, and `pending` is falsy.
+  Resolution/pending are filtered in Python because nested-null `q` filtering is
+  unreliable.
+- **Output:** readable blocks — `#id  author  <path:line | (general)>  date` and
+  the raw body, indented. Empty result prints a "no unresolved comments" line.
+- **Read-only:** the orchestrator skill runs it without a confirmation step.
+- **Error mapping:** 401/403 → scope message; 404 → PR not found; unparseable
+  `--pr-id` → exit 1.
 
 ## Error handling
 

@@ -17,7 +17,7 @@ Install the marketplace once, then install any plugin from it.
 
 | Plugin | Version | Description |
 |--------|---------|-------------|
-| [`bb_tool`](./bb_tool) | 0.4.0 | Bitbucket tooling — create and decline pull requests via the REST API (more tools planned). |
+| [`bb_tool`](./bb_tool) | 0.5.0 | Bitbucket tooling — create/decline PRs and list unresolved PR comments via the REST API (more tools planned). |
 
 ---
 
@@ -28,6 +28,7 @@ Bitbucket tooling — one skill + one engine per action, sharing a common core
 
 - **`create-pr`** (`/bb_tool:create-pr`) — create a PR from the current branch.
 - **`decline-pr`** (`/bb_tool:decline-pr`) — decline an open PR by id or URL.
+- **`pr-comments`** (`/bb_tool:pr-comments`) — list unresolved comments on a PR.
 
 More planned (read a PR, list a author's PRs, merge).
 
@@ -116,6 +117,22 @@ python3 scripts/bb_decline.py \
 - `--dry-run` prints the request without POSTing.
 - 404 → PR not found in the repo; 401/403 → token scope/email.
 
+### Engine (`scripts/bb_comments.py`)
+
+Lists **unresolved** comments on a PR — excludes deleted, resolved, and pending
+(draft) comments.
+
+```
+python3 scripts/bb_comments.py \
+  --workspace <ws> --slug <slug> --pr-id <number-or-PR-URL> [--dry-run]
+```
+
+- `GET https://api.bitbucket.org/2.0/repositories/{ws}/{slug}/pullrequests/{id}/comments`,
+  paginated (follows `next`); `q=deleted=false` trims server-side.
+- Client-side filter keeps only comments with no `resolution`, not `deleted`,
+  not `pending`.
+- Prints one readable block per comment (`#id  author  path:line  date` + body).
+
 ### Errors
 
 | Condition | Behavior |
@@ -149,9 +166,12 @@ See [`bb_tool/DESIGN.md`](./bb_tool/DESIGN.md) for full design rationale and
     ├── .claude-plugin/plugin.json
     ├── skills/create-pr/SKILL.md       # orchestrator: create a PR
     ├── skills/decline-pr/SKILL.md      # orchestrator: decline a PR
+    ├── skills/pr-comments/SKILL.md     # orchestrator: list unresolved comments
     ├── scripts/bb_common.py            # shared core
     ├── scripts/bb_pr.py                # create-PR engine
     ├── scripts/bb_decline.py           # decline-PR engine
+    ├── scripts/bb_comments.py          # PR-comments engine
     ├── scripts/test_*.py               # unit tests
+    ├── CHANGELOG.md
     └── DESIGN.md
 ```
