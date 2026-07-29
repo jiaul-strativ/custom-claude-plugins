@@ -57,8 +57,8 @@ Invoke `strativ-git-conventions` for:
 
 Then assemble:
 
-- **Title** ≤ **80 chars** including any `[WIP] ` prefix. If the user wants a
-  draft/WIP PR, prepend `[WIP] ` (it counts toward 80). Re-draft tighter if over.
+- **Title** ≤ **80 chars**. Re-draft tighter if over. Do NOT add a `[WIP] `
+  prefix — draft PRs use the engine's `--draft` flag (see Step 5), not the title.
 - **Body** — no length cap. Put the bare ticket number on the first line
   (just the key, e.g. `VAY-2513`, taken from the branch parse in Step 3 — when a
   ticket was parsed), a blank line, then the full description. Do NOT read the
@@ -87,6 +87,9 @@ URL to the user.
 
 > The source branch is closed on merge by default. Pass `--no-close-source` to
 > opt out if the branch should be kept after merging.
+
+> To open the PR as a **draft**, add `--draft` to the create command (works with
+> `--dry-run` too). Draft is Bitbucket's native state — no `[WIP] ` title prefix.
 
 ## Errors
 
