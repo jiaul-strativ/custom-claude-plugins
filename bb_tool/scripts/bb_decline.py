@@ -2,7 +2,6 @@
 import argparse
 import json
 import os
-import re
 import sys
 import urllib.error
 import urllib.request
@@ -16,31 +15,13 @@ from bb_common import (
     build_request,
     derive_repo,
     load_config,
+    parse_pr_id,
 )
 
 __all__ = [
     "API_BASE", "CONFIG_PATH", "ConfigError", "Creds", "PRError", "derive_repo",
     "load_config", "parse_pr_id", "decline_pr", "parse_args", "main",
 ]
-
-_PR_URL_RE = re.compile(r"/pull-requests/(\d+)")
-
-
-def parse_pr_id(value):
-    """Return the integer PR id from a bare number or a Bitbucket PR URL.
-
-    Raises ValueError if neither form matches.
-    """
-    value = value.strip()
-    if value.isdigit():
-        return int(value)
-    m = _PR_URL_RE.search(value)
-    if m:
-        return int(m.group(1))
-    raise ValueError(
-        f"could not parse a pull request id from {value!r}. "
-        "Pass a number (e.g. 42) or a Bitbucket PR URL."
-    )
 
 
 def _decline_url(workspace, slug, pr_id):

@@ -20,6 +20,7 @@ CONFIG_PATH = Path(os.path.expanduser("~/.config/bb_tool/config.toml"))
 _BB_RE = re.compile(
     r"(?:^|@|//)bitbucket\.org[:/](?P<ws>[^/]+)/(?P<slug>[^/]+?)(?:\.git)?/?$"
 )
+_PR_URL_RE = re.compile(r"/pull-requests/(\d+)")
 
 
 def derive_repo(remote_url):
@@ -83,3 +84,38 @@ def build_request(method, url, email, api_token, payload=None):
         data = json.dumps(payload).encode()
         headers["Content-Type"] = "application/json"
     return urllib.request.Request(url, data=data, headers=headers, method=method)
+
+
+def parse_pr_id(value):
+    """Return the integer PR id from a bare number or a Bitbucket PR URL.
+
+    Raises ValueError if neither form matches.
+    """
+    value = value.strip()
+    if value.isdigit():
+        return int(value)
+    m = _PR_URL_RE.search(value)
+    if m:
+        return int(m.group(1))
+    raise ValueError(
+        f"could not parse a pull request id from {value!r}. "
+        "Pass a number (e.g. 42) or a Bitbucket PR URL."
+    )
+
+
+def get_paginated(url, email, api_token, urlopen=None):
+    """GET a paginated Bitbucket collection, following `next`; return all values.
+
+    Bitbucket paginates as {"values": [...], "next": "<url>"}. Follows every
+    `next` link and concatenates the `values` arrays. `urlopen` is injectable
+    so tests run without network.
+    """
+    urlopen = urlopen or urllib.request.urlopen
+    values = []
+    while url:
+        req = build_request("GET", url, email, api_token)
+        with urlopen(req) as resp:
+            page = json.loads(resp.read().decode())
+        values.extend(page.get("values", []))
+        url = page.get("next")
+    return values

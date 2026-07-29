@@ -9,6 +9,15 @@ drives `/plugin update`.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-07-29
+
+### Added
+- `pr-comments` action (`/bb_tool:pr-comments`): list the **unresolved** comments
+  on a PR by number or URL — excludes deleted, resolved, and pending (draft)
+  comments. Engine `scripts/bb_comments.py`, readable output.
+- Shared `bb_common.get_paginated` (follows `next` across pages) and
+  `bb_common.parse_pr_id` (moved from `bb_decline.py`, now shared).
+
 ## [0.4.0] - 2026-07-29
 
 ### Added
