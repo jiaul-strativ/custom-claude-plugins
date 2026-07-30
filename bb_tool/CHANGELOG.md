@@ -9,6 +9,14 @@ drives `/plugin update`.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-07-30
+
+### Added
+- `update-pr` action (`/bb_tool:update-pr`): partial update of a PR by number or
+  URL — change `--title`, `--description-file`, `--dest` (base branch), or draft
+  state (`--draft` / `--no-draft`). Only passed fields change. Engine
+  `scripts/bb_update.py`; prints the updated PR summary.
+
 ## [0.6.0] - 2026-07-29
 
 ### Added
