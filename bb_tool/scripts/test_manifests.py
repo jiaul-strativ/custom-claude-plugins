@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[2]
 class TestManifests(unittest.TestCase):
     def test_marketplace_lists_plugin(self):
         data = json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_text())
-        self.assertEqual(data["name"], "claude-custom-plugins")
+        self.assertEqual(data["name"], "vaylo-claude-plugins")
         names = [p["name"] for p in data["plugins"]]
         self.assertIn("bb_tool", names)
 
