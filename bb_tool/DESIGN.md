@@ -39,7 +39,7 @@ bb_tool/
 ├── skills/                    # one skill per action
 │   ├── create-pr/SKILL.md     # orchestrator: create a PR
 │   ├── decline-pr/SKILL.md    # orchestrator: decline a PR
-│   ├── pr-comments/SKILL.md   # orchestrator: list unresolved comments
+│   ├── pr-unresolved-comments/SKILL.md  # orchestrator: list unresolved comments
 │   ├── get-pr/SKILL.md        # orchestrator: show a PR
 │   └── update-pr/SKILL.md     # orchestrator: update a PR
 ├── scripts/

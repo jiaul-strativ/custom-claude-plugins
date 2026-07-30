@@ -1,5 +1,5 @@
 ---
-name: pr-comments
+name: pr-unresolved-comments
 description: >
   List the unresolved comments on a Bitbucket Cloud pull request by id or URL.
   Use when the user asks to "get PR comments", "show review comments", "list
