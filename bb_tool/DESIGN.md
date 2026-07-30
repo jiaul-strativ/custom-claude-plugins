@@ -41,7 +41,8 @@ bb_tool/
 │   ├── decline-pr/SKILL.md    # orchestrator: decline a PR
 │   ├── pr-unresolved-comments/SKILL.md  # orchestrator: list unresolved comments
 │   ├── get-pr/SKILL.md        # orchestrator: show a PR
-│   └── update-pr/SKILL.md     # orchestrator: update a PR
+│   ├── update-pr/SKILL.md     # orchestrator: update a PR
+│   └── merge-pr/SKILL.md      # orchestrator: merge a PR
 ├── scripts/
 │   ├── bb_common.py           # shared core (derive_repo, load_config, build_request,
 │   │                          #             parse_pr_id, get_paginated)
@@ -49,7 +50,8 @@ bb_tool/
 │   ├── bb_decline.py          # decline-PR engine
 │   ├── bb_comments.py         # PR-comments engine
 │   ├── bb_get.py              # get-PR engine
-│   └── bb_update.py           # update-PR engine
+│   ├── bb_update.py           # update-PR engine
+│   └── bb_merge.py            # merge-PR engine
 ├── CHANGELOG.md               # Keep a Changelog; tracks plugin.json semver
 └── DESIGN.md                  # this spec, versioned with the code
 ```
@@ -222,6 +224,19 @@ git state (current branch, unpushed commits, dirty tree)
   (outward-facing change).
 - **Error mapping:** 401/403 → scope message; 404 → PR not found; 400 → API
   rejected the change (e.g. invalid destination branch).
+
+## Engine detail (`bb_merge.py`)
+
+- **Merge PR:** `POST https://api.bitbucket.org/2.0/repositories/{ws}/{slug}/pullrequests/{id}/merge`.
+- **Payload (`build_merge_payload`):** `merge_strategy` (`merge_commit` default,
+  `squash`, `fast_forward`); `close_source_branch` included only when
+  `--close-source` / `--no-close-source` is passed (else omitted → the PR's
+  existing setting applies).
+- **Output:** the merged PR summary via `bb_get.format_pr` (state `MERGED`).
+- **Confirmation:** merging writes to the destination branch and is hard to undo
+  — the orchestrator skill confirms before the non-dry-run POST.
+- **Error mapping:** 401/403 → scope message; 404 → PR not found; **409 → not
+  mergeable** (merge conflicts or unmet merge checks).
 
 ## Error handling
 

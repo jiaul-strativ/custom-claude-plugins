@@ -9,6 +9,14 @@ drives `/plugin update`.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-07-30
+
+### Added
+- `merge-pr` action (`/bb_tool:merge-pr`): merge a PR by number or URL with a
+  chosen strategy (`merge_commit` default, `squash`, `fast_forward`) and optional
+  `--close-source` / `--no-close-source`. Engine `scripts/bb_merge.py`; prints the
+  merged PR summary. 409 → not mergeable (conflicts/checks).
+
 ## [0.8.0] - 2026-07-30
 
 ### Changed
