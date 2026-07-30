@@ -42,7 +42,8 @@ bb_tool/
 │   ├── pr-unresolved-comments/SKILL.md  # orchestrator: list unresolved comments
 │   ├── get-pr/SKILL.md        # orchestrator: show a PR
 │   ├── update-pr/SKILL.md     # orchestrator: update a PR
-│   └── merge-pr/SKILL.md      # orchestrator: merge a PR
+│   ├── merge-pr/SKILL.md      # orchestrator: merge a PR
+│   └── request-changes/SKILL.md  # orchestrator: request changes
 ├── scripts/
 │   ├── bb_common.py           # shared core (derive_repo, load_config, build_request,
 │   │                          #             parse_pr_id, get_paginated)
@@ -51,7 +52,8 @@ bb_tool/
 │   ├── bb_comments.py         # PR-comments engine
 │   ├── bb_get.py              # get-PR engine
 │   ├── bb_update.py           # update-PR engine
-│   └── bb_merge.py            # merge-PR engine
+│   ├── bb_merge.py            # merge-PR engine
+│   └── bb_request_changes.py  # request-changes engine
 ├── CHANGELOG.md               # Keep a Changelog; tracks plugin.json semver
 └── DESIGN.md                  # this spec, versioned with the code
 ```
@@ -237,6 +239,17 @@ git state (current branch, unpushed commits, dirty tree)
   — the orchestrator skill confirms before the non-dry-run POST.
 - **Error mapping:** 401/403 → scope message; 404 → PR not found; **409 → not
   mergeable** (merge conflicts or unmet merge checks).
+
+## Engine detail (`bb_request_changes.py`)
+
+- **Request changes:** `POST https://api.bitbucket.org/2.0/repositories/{ws}/{slug}/pullrequests/{id}/request-changes`,
+  **no body**. Records the calling user's review status as `changes_requested`
+  (a participant object is returned). Comments are separate — this only sets the
+  status.
+- **Output:** the resulting status and user.
+- **Confirmation:** visible review action — the orchestrator skill confirms
+  before the non-dry-run POST.
+- **Error mapping:** 401/403 → scope message; 404 → PR not found.
 
 ## Error handling
 

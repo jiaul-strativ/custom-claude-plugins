@@ -1,6 +1,6 @@
 {
   "name": "bb_tool",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Draft and create a Bitbucket Cloud pull request from the current git branch via the REST API.",
   "author": {
     "name": "Strativ"

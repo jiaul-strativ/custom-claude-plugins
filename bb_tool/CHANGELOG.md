@@ -9,6 +9,13 @@ drives `/plugin update`.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-07-30
+
+### Added
+- `request-changes` action (`/bb_tool:request-changes`): mark the calling user as
+  requesting changes on a PR by number or URL. Engine
+  `scripts/bb_request_changes.py`; prints the resulting `changes_requested` status.
+
 ## [0.9.0] - 2026-07-30
 
 ### Added
