@@ -9,6 +9,14 @@ drives `/plugin update`.
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-07-30
+
+### Added
+- `resolve-pr-comment` action (`/bb_tool:resolve-pr-comment`): mark one or more PR
+  comments as resolved. Engine `scripts/bb_resolve_comment.py`; `--comment-id` is
+  repeatable and accepts `1234`, `#1234`, or a `...#comment-1234` URL. Pairs with
+  `pr-unresolved-comments` for discovering the ids.
+
 ## [0.10.0] - 2026-07-30
 
 ### Added

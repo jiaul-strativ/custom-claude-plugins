@@ -251,6 +251,22 @@ git state (current branch, unpushed commits, dirty tree)
   before the non-dry-run POST.
 - **Error mapping:** 401/403 → scope message; 404 → PR not found.
 
+## Engine detail (`bb_resolve_comment.py`)
+
+- **Resolve comment:** `POST https://api.bitbucket.org/2.0/repositories/{ws}/{slug}/pullrequests/{id}/comments/{comment_id}/resolve`,
+  **no body**. Response body is parsed when present, tolerated when empty (`{}`).
+- **`--comment-id` is repeatable** (`action="append"`) — resolves several in one
+  call, sequentially; the first failure stops the run (exit 1) with the already
+  printed ids left resolved.
+- **`parse_comment_id`** accepts `1234`, `#1234`, or a comment anchor URL
+  (`...pull-requests/42#comment-1234`) — mirrors `parse_pr_id`'s two-form input.
+- **Unresolve is out of scope** (the endpoint's `DELETE`) — not requested; add
+  only when a real need appears.
+- **Output:** `PR <id>: comment <cid> resolved` per id.
+- **Confirmation:** reviewer-visible action — the orchestrator skill lists the
+  comments (via `bb_comments.py`) and confirms before the non-dry-run POST.
+- **Error mapping:** 401/403 → scope message; 404 → comment not found on that PR.
+
 ## Error handling
 
 | Condition | Behavior |

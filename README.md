@@ -17,7 +17,7 @@ Install the marketplace once, then install any plugin from it.
 
 | Plugin | Version | Description |
 |--------|---------|-------------|
-| [`bb_tool`](./bb_tool) | 0.10.0 | Bitbucket tooling — create/decline/show/update/merge PRs, request changes, and list unresolved PR comments via the REST API (more tools planned). |
+| [`bb_tool`](./bb_tool) | 0.11.0 | Bitbucket tooling — create/decline/show/update/merge PRs, request changes, and list or resolve PR comments via the REST API (more tools planned). |
 
 ---
 
@@ -33,6 +33,7 @@ Bitbucket tooling — one skill + one engine per action, sharing a common core
 - **`update-pr`** (`/bb_tool:update-pr`) — update a PR (title, description, base, draft).
 - **`merge-pr`** (`/bb_tool:merge-pr`) — merge a PR (merge_commit / squash / fast_forward).
 - **`request-changes`** (`/bb_tool:request-changes`) — mark a PR as changes-requested.
+- **`resolve-pr-comment`** (`/bb_tool:resolve-pr-comment`) — resolve one or more PR comments.
 
 More planned (list a author's PRs).
 
