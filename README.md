@@ -1,6 +1,6 @@
-# claude-custom-plugins
+# vaylo-claude-plugins
 
-My Custom [Claude Code](https://claude.com/claude-code) plugin marketplace.
+Vaylo [Claude Code](https://claude.com/claude-code) plugin marketplace.
 
 Install the marketplace once, then install any plugin from it.
 

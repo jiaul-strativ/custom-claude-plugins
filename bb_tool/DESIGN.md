@@ -69,7 +69,7 @@ common symbols (`bb_pr.PRError`, etc.) so callers/tests need only one import.
 
 ### Publish later (team sharing)
 Move the plugin into a shared marketplace git repo (e.g.
-`claude-custom-plugins`) carrying `.claude-plugin/marketplace.json`. Teammates:
+`vaylo-claude-plugins`) carrying `.claude-plugin/marketplace.json`. Teammates:
 ```
 /plugin marketplace add <git-url>
 /plugin install bb_tool

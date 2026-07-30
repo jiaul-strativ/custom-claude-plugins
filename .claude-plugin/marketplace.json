@@ -1,9 +1,9 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
-  "name": "claude-custom-plugins",
-  "description": "My Custom Claude Code plugins.",
+  "name": "vaylo-claude-plugins",
+  "description": "Vaylo Claude Code plugins.",
   "owner": {
-    "name": "My Custom Plugins"
+    "name": "Vaylo"
   },
   "plugins": [
     {
