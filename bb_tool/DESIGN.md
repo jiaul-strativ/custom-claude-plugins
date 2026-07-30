@@ -40,14 +40,16 @@ bb_tool/
 │   ├── create-pr/SKILL.md     # orchestrator: create a PR
 │   ├── decline-pr/SKILL.md    # orchestrator: decline a PR
 │   ├── pr-comments/SKILL.md   # orchestrator: list unresolved comments
-│   └── get-pr/SKILL.md        # orchestrator: show a PR
+│   ├── get-pr/SKILL.md        # orchestrator: show a PR
+│   └── update-pr/SKILL.md     # orchestrator: update a PR
 ├── scripts/
 │   ├── bb_common.py           # shared core (derive_repo, load_config, build_request,
 │   │                          #             parse_pr_id, get_paginated)
 │   ├── bb_pr.py               # create-PR engine
 │   ├── bb_decline.py          # decline-PR engine
 │   ├── bb_comments.py         # PR-comments engine
-│   └── bb_get.py              # get-PR engine
+│   ├── bb_get.py              # get-PR engine
+│   └── bb_update.py           # update-PR engine
 ├── CHANGELOG.md               # Keep a Changelog; tracks plugin.json semver
 └── DESIGN.md                  # this spec, versioned with the code
 ```
@@ -205,6 +207,21 @@ git state (current branch, unpushed commits, dirty tree)
 - **Read-only:** run without confirmation.
 - **Error mapping:** 401/403 → scope message; 404 → PR not found; unparseable
   `--pr-id` → exit 1.
+
+## Engine detail (`bb_update.py`)
+
+- **Update PR:** `PUT https://api.bitbucket.org/2.0/repositories/{ws}/{slug}/pullrequests/{id}`.
+- **Partial update (`build_update_payload`):** sends only the fields passed as
+  flags — `--title`, `--description-file`, `--dest` (→ `destination.branch.name`),
+  and `--draft` / `--no-draft` (→ `draft` bool; default None = unchanged).
+  Omitted fields are left as-is; no GET-then-merge. To inspect current values
+  first, use `bb_get.py` / the get-pr skill.
+- **At least one field required** — an empty payload exits 1 ("nothing to update").
+- **Output:** the updated PR summary via `bb_get.format_pr` (imported).
+- **Confirmation:** the orchestrator skill confirms before the non-dry-run PUT
+  (outward-facing change).
+- **Error mapping:** 401/403 → scope message; 404 → PR not found; 400 → API
+  rejected the change (e.g. invalid destination branch).
 
 ## Error handling
 
