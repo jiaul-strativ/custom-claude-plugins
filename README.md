@@ -17,7 +17,7 @@ Install the marketplace once, then install any plugin from it.
 
 | Plugin | Version | Description |
 |--------|---------|-------------|
-| [`bb_tool`](./bb_tool) | 0.9.0 | Bitbucket tooling — create/decline/show/update/merge PRs and list unresolved PR comments via the REST API (more tools planned). |
+| [`bb_tool`](./bb_tool) | 0.10.0 | Bitbucket tooling — create/decline/show/update/merge PRs, request changes, and list unresolved PR comments via the REST API (more tools planned). |
 
 ---
 
@@ -32,6 +32,7 @@ Bitbucket tooling — one skill + one engine per action, sharing a common core
 - **`get-pr`** (`/bb_tool:get-pr`) — show a PR (state, reviewers, description).
 - **`update-pr`** (`/bb_tool:update-pr`) — update a PR (title, description, base, draft).
 - **`merge-pr`** (`/bb_tool:merge-pr`) — merge a PR (merge_commit / squash / fast_forward).
+- **`request-changes`** (`/bb_tool:request-changes`) — mark a PR as changes-requested.
 
 More planned (list a author's PRs).
 
@@ -181,6 +182,19 @@ python3 scripts/bb_merge.py \
 - Prints the merged PR summary (state `MERGED`). 409 → not mergeable
   (conflicts / unmet checks).
 
+### Engine (`scripts/bb_request_changes.py`)
+
+Marks the calling user as requesting changes on a PR.
+
+```
+python3 scripts/bb_request_changes.py \
+  --workspace <ws> --slug <slug> --pr-id <number-or-PR-URL> [--dry-run]
+```
+
+- `POST https://api.bitbucket.org/2.0/repositories/{ws}/{slug}/pullrequests/{id}/request-changes` (no body).
+- Prints the resulting status (`changes_requested`). 404 → PR not found;
+  401/403 → token scope/email.
+
 ### Errors
 
 | Condition | Behavior |
@@ -218,6 +232,7 @@ See [`bb_tool/DESIGN.md`](./bb_tool/DESIGN.md) for full design rationale and
     ├── skills/get-pr/SKILL.md          # orchestrator: show a PR
     ├── skills/update-pr/SKILL.md       # orchestrator: update a PR
     ├── skills/merge-pr/SKILL.md        # orchestrator: merge a PR
+    ├── skills/request-changes/SKILL.md # orchestrator: request changes
     ├── scripts/bb_common.py            # shared core
     ├── scripts/bb_pr.py                # create-PR engine
     ├── scripts/bb_decline.py           # decline-PR engine
@@ -225,6 +240,7 @@ See [`bb_tool/DESIGN.md`](./bb_tool/DESIGN.md) for full design rationale and
     ├── scripts/bb_get.py               # get-PR engine
     ├── scripts/bb_update.py            # update-PR engine
     ├── scripts/bb_merge.py             # merge-PR engine
+    ├── scripts/bb_request_changes.py   # request-changes engine
     ├── scripts/test_*.py               # unit tests
     ├── CHANGELOG.md
     └── DESIGN.md
