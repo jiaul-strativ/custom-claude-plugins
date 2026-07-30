@@ -28,7 +28,7 @@ Bitbucket tooling — one skill + one engine per action, sharing a common core
 
 - **`create-pr`** (`/bb_tool:create-pr`) — create a PR from the current branch.
 - **`decline-pr`** (`/bb_tool:decline-pr`) — decline an open PR by id or URL.
-- **`pr-comments`** (`/bb_tool:pr-comments`) — list unresolved comments on a PR.
+- **`pr-unresolved-comments`** (`/bb_tool:pr-unresolved-comments`) — list unresolved comments on a PR.
 - **`get-pr`** (`/bb_tool:get-pr`) — show a PR (state, reviewers, description).
 - **`update-pr`** (`/bb_tool:update-pr`) — update a PR (title, description, base, draft).
 
@@ -197,7 +197,7 @@ See [`bb_tool/DESIGN.md`](./bb_tool/DESIGN.md) for full design rationale and
     ├── .claude-plugin/plugin.json
     ├── skills/create-pr/SKILL.md       # orchestrator: create a PR
     ├── skills/decline-pr/SKILL.md      # orchestrator: decline a PR
-    ├── skills/pr-comments/SKILL.md     # orchestrator: list unresolved comments
+    ├── skills/pr-unresolved-comments/SKILL.md  # orchestrator: list unresolved comments
     ├── skills/get-pr/SKILL.md          # orchestrator: show a PR
     ├── skills/update-pr/SKILL.md       # orchestrator: update a PR
     ├── scripts/bb_common.py            # shared core

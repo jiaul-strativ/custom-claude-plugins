@@ -9,6 +9,13 @@ drives `/plugin update`.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-07-30
+
+### Changed
+- Renamed the `pr-comments` skill to **`pr-unresolved-comments`** (invocation is
+  now `/bb_tool:pr-unresolved-comments`) — the name states it returns unresolved
+  comments only. Engine `bb_comments.py` unchanged.
+
 ## [0.7.1] - 2026-07-30
 
 ### Changed
