@@ -39,6 +39,30 @@ Available fields:
 
 At least one field flag is required.
 
+## Step 2b — Draft title/description (only when the user wants it generated)
+
+If the user gives explicit text, use it verbatim — skip this step. Use this step
+when they ask to **regenerate/refresh** the title or description from the branch
+(e.g. "rewrite the description from the new commits", "update the title to match
+the work"):
+
+1. Determine the PR's base branch — from the `get-pr` summary
+   (`source -> destination`) or by asking. Source material is the branch's
+   non-merge history vs that base:
+   `git log --no-merges <base>..<current-branch>` and
+   `git diff <base>..<current-branch>`. **Ignore merge commits.**
+2. Invoke any available `*-git-conventions` skill to draft — same as the
+   `create-pr` skill:
+   - a **title** (imperative, ≤ 80 chars), and/or
+   - a **full PR description** following that skill's PR template (What / Why /
+     How / Verification / Risks & Follow-up), written for a reviewer.
+   Draft only the field(s) the user asked to change.
+3. Write the drafted body to a temp file (e.g. `/tmp/bb_pr_body.txt`) and pass it
+   as `--description-file`; pass the drafted title as `--title`.
+
+Do not read the config file or build a Jira URL here — this skill only edits an
+existing PR's fields.
+
 ## Step 3 — Confirm, then update
 
 Show what will change and get explicit confirmation. Preview first with

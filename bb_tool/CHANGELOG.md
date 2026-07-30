@@ -9,6 +9,13 @@ drives `/plugin update`.
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-07-30
+
+### Changed
+- `update-pr` skill can now **draft** the new title/description from the branch's
+  non-merge commits + diff via a `*-git-conventions` skill (mirrors `create-pr`),
+  instead of only accepting literal text. Engine unchanged.
+
 ## [0.7.0] - 2026-07-30
 
 ### Added
