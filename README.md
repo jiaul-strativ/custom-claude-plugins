@@ -17,7 +17,7 @@ Install the marketplace once, then install any plugin from it.
 
 | Plugin | Version | Description |
 |--------|---------|-------------|
-| [`bb_tool`](./bb_tool) | 0.8.0 | Bitbucket tooling — create/decline/show/update PRs and list unresolved PR comments via the REST API (more tools planned). |
+| [`bb_tool`](./bb_tool) | 0.9.0 | Bitbucket tooling — create/decline/show/update/merge PRs and list unresolved PR comments via the REST API (more tools planned). |
 
 ---
 
@@ -31,8 +31,9 @@ Bitbucket tooling — one skill + one engine per action, sharing a common core
 - **`pr-unresolved-comments`** (`/bb_tool:pr-unresolved-comments`) — list unresolved comments on a PR.
 - **`get-pr`** (`/bb_tool:get-pr`) — show a PR (state, reviewers, description).
 - **`update-pr`** (`/bb_tool:update-pr`) — update a PR (title, description, base, draft).
+- **`merge-pr`** (`/bb_tool:merge-pr`) — merge a PR (merge_commit / squash / fast_forward).
 
-More planned (list a author's PRs, merge).
+More planned (list a author's PRs).
 
 Takes the current git branch, optionally commits and pushes outstanding work,
 drafts a PR title + description from the branch's non-merge commits and diff,
@@ -164,6 +165,22 @@ python3 scripts/bb_update.py \
 - At least one field flag required, else exits 1.
 - Prints the updated PR summary. Inspect current values first with `bb_get.py`.
 
+### Engine (`scripts/bb_merge.py`)
+
+Merges a PR into its destination branch.
+
+```
+python3 scripts/bb_merge.py \
+  --workspace <ws> --slug <slug> --pr-id <number-or-PR-URL> \
+  [--strategy merge_commit|squash|fast_forward] \
+  [--close-source | --no-close-source] [--dry-run]
+```
+
+- `POST https://api.bitbucket.org/2.0/repositories/{ws}/{slug}/pullrequests/{id}/merge`.
+- `--strategy` defaults to `merge_commit`. `--close-source` omitted → PR's setting.
+- Prints the merged PR summary (state `MERGED`). 409 → not mergeable
+  (conflicts / unmet checks).
+
 ### Errors
 
 | Condition | Behavior |
@@ -200,12 +217,14 @@ See [`bb_tool/DESIGN.md`](./bb_tool/DESIGN.md) for full design rationale and
     ├── skills/pr-unresolved-comments/SKILL.md  # orchestrator: list unresolved comments
     ├── skills/get-pr/SKILL.md          # orchestrator: show a PR
     ├── skills/update-pr/SKILL.md       # orchestrator: update a PR
+    ├── skills/merge-pr/SKILL.md        # orchestrator: merge a PR
     ├── scripts/bb_common.py            # shared core
     ├── scripts/bb_pr.py                # create-PR engine
     ├── scripts/bb_decline.py           # decline-PR engine
     ├── scripts/bb_comments.py          # PR-comments engine
     ├── scripts/bb_get.py               # get-PR engine
     ├── scripts/bb_update.py            # update-PR engine
+    ├── scripts/bb_merge.py             # merge-PR engine
     ├── scripts/test_*.py               # unit tests
     ├── CHANGELOG.md
     └── DESIGN.md
