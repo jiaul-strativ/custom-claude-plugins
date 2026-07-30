@@ -17,7 +17,7 @@ Install the marketplace once, then install any plugin from it.
 
 | Plugin | Version | Description |
 |--------|---------|-------------|
-| [`bb_tool`](./bb_tool) | 0.7.0 | Bitbucket tooling — create/decline/show/update PRs and list unresolved PR comments via the REST API (more tools planned). |
+| [`bb_tool`](./bb_tool) | 0.8.0 | Bitbucket tooling — create/decline/show/update PRs and list unresolved PR comments via the REST API (more tools planned). |
 
 ---
 
